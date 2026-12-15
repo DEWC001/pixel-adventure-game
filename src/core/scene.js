@@ -21,9 +21,22 @@ export function createSceneManager() {
             if (top && top.resume) top.resume(result);
             return result;
         },
+        /**
+         * 替换。覆盖层只替换栈顶；完整场景会清空整个栈再压入，
+         * 保证"结算 → 回营地 / 下一关"不会把旧关卡残留在栈底。
+         */
         replace(scene, params) {
-            const old = stack.pop();
-            if (old && old.exit) old.exit();
+            if (scene.overlay) {
+                const old = stack.pop();
+                if (old && old.exit) old.exit();
+                stack.push(scene);
+                if (scene.enter) scene.enter(params);
+                return;
+            }
+            while (stack.length) {
+                const old = stack.pop();
+                if (old && old.exit) old.exit();
+            }
             stack.push(scene);
             if (scene.enter) scene.enter(params);
         },
@@ -36,15 +49,24 @@ export function createSceneManager() {
                 if (scene.draw) scene.draw(graphics);
             }
         },
+        /** 只绘制最上面的完整场景及其之上的覆盖层（overlay: true 的暂停、结算等） */
         drawWorld(graphics) {
-            for (const scene of stack) {
-                if (scene.drawWorld) scene.drawWorld(graphics);
+            for (let i = manager.drawStart(); i < stack.length; i++) {
+                if (stack[i].drawWorld) stack[i].drawWorld(graphics);
             }
         },
         drawUI(graphics) {
-            for (const scene of stack) {
-                if (scene.drawUI) scene.drawUI(graphics);
+            for (let i = manager.drawStart(); i < stack.length; i++) {
+                if (stack[i].drawUI) stack[i].drawUI(graphics);
             }
+        },
+        /** 最上面的非覆盖层场景下标 */
+        drawStart() {
+            let index = 0;
+            for (let i = 0; i < stack.length; i++) {
+                if (!stack[i].overlay) index = i;
+            }
+            return index;
         }
     };
 

@@ -172,6 +172,14 @@ function applyDebugParams() {
     }
     const sim = Number(params.get('sim')) || 0;
     const demo = params.get('demo');
+    const click = params.get('click');
+    if (click) {
+        const [cx, cy] = click.split(',').map(Number);
+        pointer.x = cx;
+        pointer.y = cy;
+        pointer.clicked = true;
+        update();
+    }
     const tx = params.get('tp');
     if (tx !== null) {
         const levelScene = scenes.stack.find(sc => sc.getLevel);

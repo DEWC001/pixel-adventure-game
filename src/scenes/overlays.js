@@ -42,6 +42,7 @@ export function createPauseOverlay(g, levelScene) {
     const restart = { x: VIEW_W / 2 - 120, y: 110, w: 240, h: 20 };
     const camp = { x: VIEW_W / 2 - 120, y: 160, w: 240, h: 20 };
     return {
+        overlay: true,
         update() {
             if (g.input.wasPressed('pause')) {
                 g.scenes.pop();
@@ -90,6 +91,7 @@ export function createResultsOverlay(g, data) {
         else g.scenes.replace(createCampScene(g));
     }
     return {
+        overlay: true,
         update() {
             if (g.input.wasPressed('confirm') && hasNext) {
                 go('next');
@@ -137,6 +139,7 @@ export function createRankingsOverlay(g) {
     const nextBtn = { x: rect.x + rect.w - 34, y: rect.y + 10, w: 20, h: 16 };
     const close = { x: VIEW_W / 2 - 40, y: rect.y + 164, w: 80, h: 18 };
     return {
+        overlay: true,
         update() {
             if (g.input.wasPressed('pause')) {
                 g.scenes.pop();

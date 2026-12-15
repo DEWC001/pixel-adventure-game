@@ -54,7 +54,7 @@ export function createCampScene(g) {
             g.audio.sfx('deny');
             return;
         }
-        g.scenes.push(createLevelScene(g), { levelId: LEVELS[index].id });
+        g.scenes.replace(createLevelScene(g), { levelId: LEVELS[index].id });
     }
 
     function nextLevelIndex() {

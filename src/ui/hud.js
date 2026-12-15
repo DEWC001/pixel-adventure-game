@@ -75,11 +75,11 @@ export function drawHUD(ctx, g, L, progress) {
     if (Number.isFinite(p.durability)) {
         bar(ctx, 32, VIEW_H - 13, 60, 3, p.durability / weapon.durability, '#3fc1c9');
     } else {
-        text(ctx, '∞', 32, VIEW_H - 12, { size: 7, color: UI.textDim });
+        text(ctx, '—', 32, VIEW_H - 12, { size: 7, color: UI.textDim });
     }
 
     // 攻击力
-    text(ctx, `攻 ${weapon.damage + p.attackBonus}`, 100, VIEW_H - 17, { size: 7, color: '#FFEE58', bold: true });
+    text(ctx, `攻 ${weapon.damage + p.attackBonus}`, 104, VIEW_H - 17, { size: 7, color: '#FFEE58', bold: true });
 
     // Boss 血条
     const boss = L.boss;
