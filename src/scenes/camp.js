@@ -6,7 +6,7 @@ import { LEVELS } from '../data/levels/index.js';
 import { UPGRADE_RULES, UPGRADE_KEYS, getUpgradeCost, isUpgradeMaxed } from '../data/upgrades.js';
 import { WEAPONS, WEAPON_ORDER } from '../data/weapons.js';
 import { ECONOMY } from '../data/tuning.js';
-import { MAX_POTIONS } from '../game/progress.js';
+import { MAX_POTIONS, canAfford, payCoins } from '../game/progress.js';
 import { drawFrame } from '../render/atlas.js';
 import { drawLayer } from '../render/background.js';
 import { drawPlayer } from '../render/entities.js';
@@ -15,6 +15,7 @@ import { text, panel, button, pointInRect, formatTime, drawCrystals, shadowText 
 import { createLevelScene } from './level.js';
 import { createTitleScene } from './title.js';
 import { createRankingsOverlay } from './overlays.js';
+import { createCheatOverlay } from './cheatOverlay.js';
 
 export function createCampScene(g) {
     let time = 0;
@@ -31,6 +32,7 @@ export function createCampScene(g) {
     const equipRect = { x: 400, y: 170, w: 62, h: 20 };
     const rankRect = { x: 22, y: VIEW_H - 28, w: 80, h: 18 };
     const titleRect = { x: 110, y: VIEW_H - 28, w: 80, h: 18 };
+    const cheatRect = { x: 402, y: VIEW_H - 28, w: 62, h: 18 };
 
     function notify(msg) {
         notice = msg;
@@ -98,12 +100,12 @@ export function createCampScene(g) {
                     return;
                 }
                 const cost = getUpgradeCost(r.key, progress.upgrades);
-                if (progress.coins < cost) {
+                if (!canAfford(progress, cost)) {
                     notify(`金币不足，需要 ${cost}`);
                     g.audio.sfx('deny');
                     return;
                 }
-                progress.coins -= cost;
+                payCoins(progress, cost);
                 progress.upgrades[r.key] += 1;
                 spend(true);
                 return;
@@ -118,12 +120,12 @@ export function createCampScene(g) {
                     g.save();
                     return;
                 }
-                if (progress.coins < def.price) {
+                if (!canAfford(progress, def.price)) {
                     notify(`金币不足，需要 ${def.price}`);
                     g.audio.sfx('deny');
                     return;
                 }
-                progress.coins -= def.price;
+                payCoins(progress, def.price);
                 progress.weapons[r.id] = true;
                 progress.weapon = r.id;
                 hero.weapon = r.id;
@@ -136,12 +138,12 @@ export function createCampScene(g) {
                     g.audio.sfx('deny');
                     return;
                 }
-                if (progress.coins < ECONOMY.potionPrice) {
+                if (!canAfford(progress, ECONOMY.potionPrice)) {
                     notify(`金币不足，需要 ${ECONOMY.potionPrice}`);
                     g.audio.sfx('deny');
                     return;
                 }
-                progress.coins -= ECONOMY.potionPrice;
+                payCoins(progress, ECONOMY.potionPrice);
                 progress.potions += 1;
                 spend(true);
                 return;
@@ -161,6 +163,11 @@ export function createCampScene(g) {
             if (pointInRect(ptr.x, ptr.y, titleRect)) {
                 g.audio.sfx('select');
                 g.scenes.replace(createTitleScene(g));
+                return;
+            }
+            if (pointInRect(ptr.x, ptr.y, cheatRect)) {
+                g.audio.sfx('select');
+                g.scenes.push(createCheatOverlay(g));
             }
         },
         drawWorld(g2) {
@@ -210,7 +217,7 @@ export function createCampScene(g) {
             // 顶部
             shadowText(ctx, '营地', 14, 12, 12, UI.gold, 'left', true);
             drawFrame(ctx, g.sheets.items, 'coin0', VIEW_W - 92, 14);
-            text(ctx, `${progress.coins}`, VIEW_W - 80, 18, { size: 9, color: UI.yellow, bold: true });
+            text(ctx, progress.cheats.money ? '∞' : `${progress.coins}`, VIEW_W - 80, 18, { size: 9, color: UI.yellow, bold: true });
             drawFrame(ctx, g.sheets.items, 'potion', VIEW_W - 46, 13);
             text(ctx, `×${progress.potions}`, VIEW_W - 34, 18, { size: 8, color: '#ff8a80' });
             text(ctx, `勇者：${progress.name || '无名'}`, VIEW_W / 2, 14, { size: 7, color: UI.textDim, align: 'center' });
@@ -276,6 +283,7 @@ export function createCampScene(g) {
             // 底部
             button(ctx, rankRect, '排行榜', UI.purple, { size: 8, hovered: pointInRect(ptr.x, ptr.y, rankRect) });
             button(ctx, titleRect, '返回标题', UI.red, { size: 8, hovered: pointInRect(ptr.x, ptr.y, titleRect) });
+            button(ctx, cheatRect, '作弊码', UI.purple, { size: 8, hovered: pointInRect(ptr.x, ptr.y, cheatRect) });
             const next = LEVELS[nextLevelIndex()];
             text(ctx, `点击关卡开始 · Enter 进入 ${next.id} ${next.name}`, VIEW_W / 2 + 60, VIEW_H - 19, { size: 7, color: UI.textDim, align: 'center' });
 

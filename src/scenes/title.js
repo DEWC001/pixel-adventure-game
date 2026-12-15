@@ -8,6 +8,7 @@ import { drawPlayer } from '../render/entities.js';
 import { createPlayer } from '../game/player.js';
 import { text, shadowText, button, pointInRect } from '../ui/theme.js';
 import { createCampScene } from './camp.js';
+import { createCheatOverlay } from './cheatOverlay.js';
 
 export function createTitleScene(g) {
     let time = 0;
@@ -16,6 +17,7 @@ export function createTitleScene(g) {
     const fireflies = Array.from({ length: 14 }, () => ({ x: Math.random() * VIEW_W, y: 120 + Math.random() * 120, p: Math.random() * 6 }));
 
     const startRect = { x: VIEW_W / 2 - 70, y: 184, w: 140, h: 24 };
+    const cheatRect = { x: 10, y: VIEW_H - 22, w: 54, h: 16 };
     const nameRect = { x: VIEW_W / 2 - 90, y: 158, w: 180, h: 18 };
     const toggleDefs = [
         { key: 'shake', label: '震屏' },
@@ -66,6 +68,10 @@ export function createTitleScene(g) {
             const ptr = g.pointer;
             if (ptr.clicked) {
                 if (pointInRect(ptr.x, ptr.y, startRect)) start();
+                if (pointInRect(ptr.x, ptr.y, cheatRect)) {
+                    g.audio.sfx('select');
+                    g.scenes.push(createCheatOverlay(g));
+                }
                 for (const t of toggles) {
                     if (pointInRect(ptr.x, ptr.y, t.rect)) {
                         g.progress.settings[t.key] = !g.progress.settings[t.key];
@@ -138,6 +144,7 @@ export function createTitleScene(g) {
             if (g.progress.totalClears > 0 || g.progress.coins > 0) {
                 text(ctx, `金币 ${g.progress.coins}   通关 ${g.progress.totalClears} 次`, VIEW_W / 2, 254, { size: 7, color: UI.textDim, align: 'center' });
             }
+            button(ctx, cheatRect, '作弊码', UI.purple, { size: 7, hovered: pointInRect(ptr.x, ptr.y, cheatRect) });
             if (g.debug) text(ctx, 'debug', 4, VIEW_H - 6, { size: 7, color: '#ff00ff' });
         }
     };

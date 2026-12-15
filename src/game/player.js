@@ -5,6 +5,7 @@ import { approach, sign, clamp } from '../core/math.js';
 import { T } from '../engine/tilemap.js';
 import { PLAYER, SPRING } from '../data/tuning.js';
 import { WEAPONS } from '../data/weapons.js';
+import { SPEED_CHEAT_MUL, MOON_JUMP_MUL, MOON_GRAVITY_MUL } from './cheats.js';
 
 export function createPlayer(x, y, stats = {}) {
     const body = createBody(x, y, PLAYER.hitboxW, PLAYER.hitboxH);
@@ -30,8 +31,11 @@ export function createPlayer(x, y, stats = {}) {
         deathTime: 0,
         weapon: 'fist',
         durability: Infinity,
+        baseRunSpeed: PLAYER.runSpeed * (1 + PLAYER.speedPerLevel * (stats.speedLevel || 0)),
+        baseJumpVel: PLAYER.jumpVel * (1 + PLAYER.jumpPerLevel * (stats.jumpLevel || 0)),
         runSpeed: PLAYER.runSpeed * (1 + PLAYER.speedPerLevel * (stats.speedLevel || 0)),
         jumpVel: PLAYER.jumpVel * (1 + PLAYER.jumpPerLevel * (stats.jumpLevel || 0)),
+        gravityMul: 1,
         attackBonus: stats.attackLevel || 0,
         animTime: 0,
         poseFrame: 'idle',
@@ -48,7 +52,17 @@ export function createPlayer(x, y, stats = {}) {
         trail: []
     };
     setWeapon(player, stats.weapon || 'fist');
+    if (stats.cheats) applyCheatStats(player, stats.cheats);
     return player;
+}
+
+/** 把作弊开关折算成玩家数值（速度 / 月面跳 / 无敌） */
+export function applyCheatStats(player, cheats) {
+    const c = cheats || {};
+    player.runSpeed = player.baseRunSpeed * (c.speed ? SPEED_CHEAT_MUL : 1);
+    player.jumpVel = player.baseJumpVel * (c.moon ? MOON_JUMP_MUL : 1);
+    player.gravityMul = c.moon ? MOON_GRAVITY_MUL : 1;
+    player.god = Boolean(c.god);
 }
 
 export function setWeapon(player, id) {
@@ -270,7 +284,7 @@ function applyGravity(p, input) {
         b.vy = 0;
         return;
     }
-    let g = b.vy < 0 ? PLAYER.gravity : PLAYER.fallGravity;
+    let g = (b.vy < 0 ? PLAYER.gravity : PLAYER.fallGravity) * (p.gravityMul || 1);
     if (!b.onGround && Math.abs(b.vy) < PLAYER.apexWindow && input.held.jump) g *= PLAYER.apexGravityScale;
     b.vy = Math.min(b.vy + g, PLAYER.maxFall);
 }

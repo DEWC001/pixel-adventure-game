@@ -14,6 +14,7 @@ import { TILE_SPRITES, DECOR_SPRITES } from './data/sprites/tiles.js';
 import { WEAPON_SPRITES } from './data/sprites/weapons.js';
 import { THEMES, THEME_ORDER } from './data/themes.js';
 import { createTitleScene } from './scenes/title.js';
+import { applyCheat } from './game/cheats.js';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -176,6 +177,16 @@ function applyDebugParams() {
         const id = params.get('level') || levels[0]?.id;
         if (params.get('weapon')) progress.weapon = params.get('weapon');
         scenes.replace(internals.createLevelScene(g), { levelId: id });
+    }
+    const cheatParam = params.get('cheat');
+    if (cheatParam) {
+        for (const code of cheatParam.split(',')) {
+            const ls = scenes.stack.find(sc => typeof sc.getLevel === 'function');
+            applyCheat(code, { progress, level: ls ? ls.getLevel() : null, levelCount: levels.length });
+        }
+        const ls = scenes.stack.find(sc => typeof sc.getLevel === 'function');
+        if (ls && ls.resume) ls.resume();
+        saveProgress(progress, window.localStorage);
     }
     const sim = Number(params.get('sim')) || 0;
     const demo = params.get('demo');

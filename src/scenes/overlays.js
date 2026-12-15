@@ -6,6 +6,7 @@ import { panel, button, text, pointInRect, formatTime, drawCrystals, shadowText 
 import { drawFrame } from '../render/atlas.js';
 import { createCampScene } from './camp.js';
 import { createLevelScene } from './level.js';
+import { createCheatOverlay } from './cheatOverlay.js';
 
 const TOGGLES = [
     { key: 'shake', label: '震屏' },
@@ -41,7 +42,8 @@ export function createPauseOverlay(g, levelScene) {
     const rect = { x: VIEW_W / 2 - 136, y: 56, w: 272, h: 164 };
     const resume = { x: VIEW_W / 2 - 120, y: 84, w: 240, h: 20 };
     const restart = { x: VIEW_W / 2 - 120, y: 110, w: 240, h: 20 };
-    const camp = { x: VIEW_W / 2 - 120, y: 160, w: 240, h: 20 };
+    const camp = { x: VIEW_W / 2 - 120, y: 160, w: 114, h: 20 };
+    const cheat = { x: VIEW_W / 2 + 6, y: 160, w: 114, h: 20 };
     return {
         overlay: true,
         update() {
@@ -59,6 +61,9 @@ export function createPauseOverlay(g, levelScene) {
                 g.progress.potions = levelScene.getLevel().potions;
                 g.save();
                 g.scenes.replace(createCampScene(g));
+            } else if (pointInRect(ptr.x, ptr.y, cheat)) {
+                g.audio.sfx('select');
+                g.scenes.push(createCheatOverlay(g));
             } else {
                 handleToggleClick(g, 136, VIEW_W / 2);
             }
@@ -74,6 +79,7 @@ export function createPauseOverlay(g, levelScene) {
             button(ctx, restart, '重新开始本关', UI.green, { size: 8, hovered: pointInRect(ptr.x, ptr.y, restart) });
             drawToggles(ctx, g, 136, VIEW_W / 2);
             button(ctx, camp, '回营地', UI.red, { size: 8, hovered: pointInRect(ptr.x, ptr.y, camp) });
+            button(ctx, cheat, '作弊码', UI.purple, { size: 8, hovered: pointInRect(ptr.x, ptr.y, cheat) });
             text(ctx, '按 Esc 继续', VIEW_W / 2, 190, { size: 7, color: UI.textDim, align: 'center' });
         }
     };

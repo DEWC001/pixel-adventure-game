@@ -4,6 +4,7 @@ import { UI } from '../data/palette.js';
 import { WEAPONS } from '../data/weapons.js';
 import { text, shadowText, panel, formatTime, drawCrystals, roundRect } from './theme.js';
 import { drawFrame } from '../render/atlas.js';
+import { activeCheatNames } from '../game/cheats.js';
 
 function bar(ctx, x, y, w, h, ratio, color) {
     ctx.fillStyle = UI.hpBack;
@@ -31,12 +32,18 @@ export function drawHUD(ctx, g, L, progress) {
 
     // 金币
     drawFrame(ctx, items, 'coin0', 8, 17);
-    text(ctx, `${L.coins}`, 18, 21, { size: 8, color: UI.yellow, bold: true });
+    text(ctx, progress.cheats && progress.cheats.money ? '∞' : `${L.coins}`, 18, 21, { size: 8, color: UI.yellow, bold: true });
 
     // 药水
     if (L.potions > 0 || progress.potions > 0) {
         drawFrame(ctx, items, 'potion', 8, 27);
         text(ctx, `×${L.potions}  (H)`, 18, 32, { size: 7, color: '#ff8a80' });
+    }
+
+    // 已开启的作弊
+    const cheatNames = activeCheatNames(progress.cheats);
+    if (cheatNames.length > 0) {
+        text(ctx, `作弊：${cheatNames.join(' · ')}`, 8, 42, { size: 7, color: '#ffbe0b', bold: true });
     }
 
     // 关卡名与计时

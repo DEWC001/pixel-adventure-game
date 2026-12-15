@@ -31,6 +31,8 @@ export function createLevelRuntime(def, options = {}) {
     const L = {
         def,
         data,
+        damageMul: options.damageMul || 1,
+        cheats: options.cheats || null,
         map,
         player,
         enemies,
@@ -195,7 +197,7 @@ export function createLevelRuntime(def, options = {}) {
 
     function resolveHits(p, a) {
         const rect = makeHitbox(centerX(p), centerY(p), p.facing, a.def.box);
-        const dmg = attackDamage(a.weapon, a.def, p.attackBonus, a.dash);
+        const dmg = Math.max(1, Math.round(attackDamage(a.weapon, a.def, p.attackBonus, a.dash) * (L.damageMul || 1)));
         const dir = a.dir === 'side' ? p.facing : 0;
         L.lastHitbox = { rect, t: 6 };
 
@@ -353,6 +355,7 @@ export function createLevelRuntime(def, options = {}) {
 
     function spikeHit() {
         const p = player;
+        if (p.god) return;
         p.hp = Math.max(0, p.hp - SPIKE.damage);
         L.emit('hurt', { amount: SPIKE.damage });
         if (p.hp <= 0) {
@@ -555,7 +558,7 @@ export function createLevelRuntime(def, options = {}) {
         updateDeathAndRespawn();
 
         // 掉出地图
-        if (player.body.y > L.pixelHeight + 48 && !player.dead) {
+        if (player.body.y > L.pixelHeight + 48 && !player.dead && !player.god) {
             player.hp = 0;
             killPlayer(player, hooks);
         }

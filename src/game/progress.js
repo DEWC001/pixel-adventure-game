@@ -2,6 +2,7 @@
 export const SAVE_KEY = 'pixelAdventure.progress.v1';
 export const MAX_POTIONS = 3;
 export const BOARD_SIZE = 10;
+export const LEVEL_COUNT_FALLBACK = 9; // 与 LEVELS 数量一致；cheats.js 在拿不到关卡表时使用
 
 export function defaultProgress() {
     return {
@@ -16,6 +17,7 @@ export function defaultProgress() {
         weapons: { fist: true },
         weapon: 'fist',
         potions: 0,
+        cheats: { god: false, money: false, speed: false, moon: false, onehit: false },
         settings: { shake: true, sfx: true, bgm: true },
         totalDeaths: 0,
         totalClears: 0
@@ -32,6 +34,9 @@ function mergeDefaults(saved) {
     out.best = { ...(saved.best || {}) };
     out.crystals = { ...(saved.crystals || {}) };
     out.boards = { ...(saved.boards || {}) };
+    const savedCheats = saved.cheats || {};
+    out.cheats = { ...base.cheats };
+    for (const key of Object.keys(out.cheats)) out.cheats[key] = Boolean(savedCheats[key]);
     out.coins = Number.isFinite(out.coins) ? Math.max(0, Math.floor(out.coins)) : 0;
     out.unlocked = Number.isFinite(out.unlocked) ? Math.max(1, Math.floor(out.unlocked)) : 1;
     out.potions = Number.isFinite(out.potions) ? Math.max(0, Math.min(MAX_POTIONS, Math.floor(out.potions))) : 0;
@@ -83,17 +88,31 @@ export function recordLevelClear(progress, { levelId, time, coins = 0, crystals 
     return { newBest, best: progress.best[levelId], rank: board.indexOf(entry) + 1 };
 }
 
+function isInfiniteCoins(progress) {
+    return Boolean(progress && progress.cheats && progress.cheats.money);
+}
+
+/** 是否付得起（无限金币作弊时永远付得起） */
+export function canAfford(progress, cost) {
+    return isInfiniteCoins(progress) || progress.coins >= cost;
+}
+
+/** 扣钱（无限金币作弊时不扣） */
+export function payCoins(progress, cost) {
+    if (!isInfiniteCoins(progress)) progress.coins = Math.max(0, progress.coins - cost);
+}
+
 export function buyUpgrade(progress, type, cost) {
-    if (progress.coins < cost) return { ok: false, reason: '金币不足' };
-    progress.coins -= cost;
+    if (!canAfford(progress, cost)) return { ok: false, reason: '金币不足' };
+    payCoins(progress, cost);
     progress.upgrades[type] = (progress.upgrades[type] || 0) + 1;
     return { ok: true, cost };
 }
 
 export function buyWeapon(progress, id, price) {
     if (progress.weapons[id]) return { ok: false, reason: '已拥有' };
-    if (progress.coins < price) return { ok: false, reason: '金币不足' };
-    progress.coins -= price;
+    if (!canAfford(progress, price)) return { ok: false, reason: '金币不足' };
+    payCoins(progress, price);
     progress.weapons[id] = true;
     progress.weapon = id;
     return { ok: true, cost: price };
@@ -101,8 +120,8 @@ export function buyWeapon(progress, id, price) {
 
 export function buyPotion(progress, price) {
     if (progress.potions >= MAX_POTIONS) return { ok: false, reason: '药水已满' };
-    if (progress.coins < price) return { ok: false, reason: '金币不足' };
-    progress.coins -= price;
+    if (!canAfford(progress, price)) return { ok: false, reason: '金币不足' };
+    payCoins(progress, price);
     progress.potions += 1;
     return { ok: true, cost: price };
 }

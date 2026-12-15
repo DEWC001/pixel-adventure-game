@@ -7,6 +7,8 @@ import { UI } from '../data/palette.js';
 import { createCamera } from '../core/camera.js';
 import { createLevelRuntime } from '../game/level.js';
 import { recordLevelClear } from '../game/progress.js';
+import { getCheatEffects } from '../game/cheats.js';
+import { applyCheatStats } from '../game/player.js';
 import { drawLayer } from '../render/background.js';
 import { drawDecor, drawTiles } from '../render/tiles.js';
 import { drawPlayer, drawPlayerGhost, drawEnemies, drawPickups, drawObjects, drawProjectiles, drawDebugBoxes } from '../render/entities.js';
@@ -116,15 +118,17 @@ export function createLevelScene(g) {
         enter({ levelId }) {
             const def = getLevelById(levelId) || LEVELS[0];
             const pr = g.progress;
+            const cheatFx = getCheatEffects(pr.cheats);
             const stats = {
                 speedLevel: pr.upgrades.speed,
                 jumpLevel: pr.upgrades.jump,
                 attackLevel: pr.upgrades.attack,
                 maxHealthLevel: pr.upgrades.maxHealth,
-                weapon: pr.weapon
+                weapon: pr.weapon,
+                cheats: pr.cheats
             };
             camera = createCamera(VIEW_W, VIEW_H, CAMERA);
-            L = createLevelRuntime(def, { stats, potions: pr.potions, shake: pr.settings.shake, on: hooks });
+            L = createLevelRuntime(def, { stats, potions: pr.potions, shake: pr.settings.shake, on: hooks, cheats: pr.cheats, damageMul: cheatFx.damageMul });
             L.hintTimer = def.id === '1-1' ? 420 : 0;
             camera.setBounds(0, 0, L.pixelWidth, Math.max(VIEW_H, L.pixelHeight));
             camera.snapTo(L.player.body.x + 5, L.player.body.y);
@@ -141,6 +145,15 @@ export function createLevelScene(g) {
 
         restart() {
             scene.enter({ levelId: L.def.id });
+        },
+
+        /** 覆盖层（暂停 / 作弊码）关闭后回到这里：把作弊开关同步到当前关卡 --  */
+        resume() {
+            if (!L) return;
+            const cheats = g.progress.cheats || {};
+            applyCheatStats(L.player, cheats);
+            L.damageMul = getCheatEffects(cheats).damageMul;
+            L.cheats = cheats;
         },
 
         getLevel() {
