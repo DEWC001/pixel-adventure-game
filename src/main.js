@@ -133,7 +133,14 @@ function render(alpha) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (g.zoom > 0) {
+        ctx.save();
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.scale(1 + g.zoom * 0.012, 1 + g.zoom * 0.012);
+        ctx.translate(-canvas.width / 2, -canvas.height / 2);
+    }
     ctx.drawImage(world, 0, 0, canvas.width, canvas.height);
+    if (g.zoom > 0) ctx.restore();
     ctx.setTransform(canvas.width / VIEW_W, 0, 0, canvas.height / VIEW_H, 0, 0);
     scenes.drawUI(g);
 }
@@ -144,7 +151,7 @@ function frame(now) {
         loop.frame(now, update, render);
     } catch (error) {
         errorCount++;
-        if (errorCount <= 5) console.error('帧更新出错（已跳过该帧）', error);
+        if (errorCount <= 5) console.error('帧更新出错（已跳过该帧）', error.stack || error);
         else if (errorCount === 6) console.error('同局帧错误超过 5 次，后续不再重复打印');
     }
     requestAnimationFrame(frame);

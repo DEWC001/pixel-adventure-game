@@ -3,7 +3,7 @@ import { VIEW_W, VIEW_H, TILE } from '../core/constants.js';
 import { THEMES } from '../data/themes.js';
 import { UI } from '../data/palette.js';
 import { drawFrame } from '../render/atlas.js';
-import { drawLayer } from '../render/background.js';
+import { drawLayer, getVignette } from '../render/background.js';
 import { drawPlayer } from '../render/entities.js';
 import { createPlayer } from '../game/player.js';
 import { text, shadowText, button, pointInRect } from '../ui/theme.js';
@@ -86,9 +86,14 @@ export function createTitleScene(g) {
             const w = g2.world;
             const bg = g.backgrounds.forest;
             w.drawImage(bg.sky, 0, 0);
+            drawLayer(w, bg.sun, scroll * 0.05, 0, 0.03);
             drawLayer(w, bg.far, scroll * 0.2, 0, 0.1);
             drawLayer(w, bg.mid, scroll * 0.4, 0, 0.3);
+            w.globalAlpha = 0.5 + Math.sin(time * 0.008) * 0.2;
+            w.drawImage(bg.rays, Math.round(-((scroll * 0.2 + time * 0.12) % VIEW_W)), 0);
+            w.globalAlpha = 1;
             drawLayer(w, bg.near, scroll, 0, 0.6);
+            drawLayer(w, bg.hazeLayer, scroll * 0.4, 0, 0.2, 150);
             const tiles = g.sheets.tiles.forest;
             for (let x = -TILE; x < VIEW_W + TILE; x += TILE) drawFrame(w, tiles, 'grassTop', x, VIEW_H - TILE);
             w.fillStyle = THEMES.forest.outline;
@@ -110,6 +115,7 @@ export function createTitleScene(g) {
                 w.fillRect(Math.round(f.x), Math.round(f.y), 2, 2);
             }
             w.globalAlpha = 1;
+            w.drawImage(getVignette(), 0, 0);
         },
         drawUI(g2) {
             const ctx = g2.ui;

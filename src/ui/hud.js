@@ -112,7 +112,7 @@ export function drawHUD(ctx, g, L, progress) {
     if (L.hintTimer > 0 && !L.signText) {
         const a = Math.min(1, L.hintTimer / 60);
         ctx.globalAlpha = a;
-        text(ctx, 'A/D 移动  K/W 跳跃  空格 攻击  L/Shift 冲刺  S+K 下穿  H 喝药水  Esc 暂停', VIEW_W / 2, 32, { size: 7, color: UI.textDim, align: 'center' });
+        text(ctx, 'A/D 移动  K/W 跳跃  空格 攻击  L/Shift 冲刺  S 下蹲/下穿  H 药水  Esc 暂停', VIEW_W / 2, 32, { size: 7, color: UI.textDim, align: 'center' });
         ctx.globalAlpha = 1;
     }
 }

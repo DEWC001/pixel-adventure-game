@@ -6,6 +6,8 @@ import { T, getTile } from '../engine/tilemap.js';
 import { PLAYER, SPRING } from '../data/tuning.js';
 import { WEAPONS } from '../data/weapons.js';
 import { SPEED_CHEAT_MUL, MOON_JUMP_MUL, MOON_GRAVITY_MUL } from './cheats.js';
+import { PLAYER_SHEET } from '../data/sprites/player.js';
+import { WEAPON_SPRITES } from '../data/sprites/weapons.js';
 
 export function createPlayer(x, y, stats = {}) {
     const body = createBody(x, y, PLAYER.hitboxW, PLAYER.hitboxH);
@@ -650,6 +652,28 @@ function updateAnim(p) {
     p.weaponAngle = angle;
     p.weaponExtend = extend;
     p.weaponVisible = visible;
+}
+
+/** 当前武器尖端的世界坐标（刀光拖尾用），随武器角度/伸缩/朝向变化 */
+export function weaponTipPos(player, alpha = 1) {
+    const b = player.body;
+    const sx = b.px + (b.x - b.px) * alpha - 3;
+    const offY = String(player.poseFrame).startsWith('crouch') ? -11 : -1;
+    const sy = b.py + (b.y - b.py) * alpha + offY;
+    const anchor = PLAYER_SHEET.hands[player.handPose] || PLAYER_SHEET.hands.idle;
+    const flip = player.facing < 0;
+    const hx = flip ? sx + (PLAYER_SHEET.w - anchor[0]) : sx + anchor[0];
+    const hy = sy + anchor[1];
+    const angle = flip ? Math.PI - player.weaponAngle : player.weaponAngle;
+    const sprite = WEAPON_SPRITES[player.weapon];
+    const bladeLen = sprite ? sprite.w - sprite.pivot[0] : 8;
+    const ext = player.weaponExtend + bladeLen;
+    return {
+        x: hx + Math.cos(angle) * ext,
+        y: hy + Math.sin(angle) * ext,
+        angle,
+        hasWeapon: Boolean(sprite)
+    };
 }
 
 /** 渲染插值用坐标 */

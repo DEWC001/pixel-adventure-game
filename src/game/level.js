@@ -1,12 +1,12 @@
 // 关卡运行时：把地图、玩家、敌人、投射物、拾取物、检查点、Boss 串起来
-import { createPlayer, updatePlayer, hurtPlayer, killPlayer, respawn, refillDurability, heal, consumeDurability, isInvulnerable, endAttack, pogo, centerX, centerY } from './player.js';
+import { createPlayer, updatePlayer, hurtPlayer, killPlayer, respawn, refillDurability, heal, consumeDurability, isInvulnerable, endAttack, pogo, centerX, centerY, weaponTipPos } from './player.js';
 import { createEnemy, updateEnemy, hitEnemy, updateProjectile, overlapsPlayer } from './enemies.js';
 import { createBoss, updateBoss, hitBoss, bossAttackHitsPlayer } from './bosses.js';
 import { createParticles } from '../engine/particles.js';
 import { createVfx, spawnAttackVfx, spawnHitVfx, groundShock } from './vfx.js';
 import { createRng } from '../core/rng.js';
 import { makeHitbox, registerHit, contactPoint } from '../engine/combat.js';
-import { attackDamage } from '../data/weapons.js';
+import { attackDamage, WEAPONS } from '../data/weapons.js';
 import { parseLevel } from '../data/levels/parse.js';
 import { setTile, tilesInRect, rectOverlapsTile, spikeRect, T } from '../engine/tilemap.js';
 import { PLAYER, SPIKE } from '../data/tuning.js';
@@ -52,6 +52,8 @@ export function createLevelRuntime(def, options = {}) {
         potions: options.potions || 0,
         crystals: [false, false, false],
         hitstop: 0,
+        slowTimer: 0,
+        tipTrail: [],
         state: 'playing',
         respawnTimer: 0,
         shakeEnabled: options.shake !== false,
@@ -253,6 +255,9 @@ export function createLevelRuntime(def, options = {}) {
         p.comboHits++;
         p.comboTimer = 100;
         consumeDurability(p, hooks);
+        if (result === 'kill' && (a.def.finisher || a.def.hitstop >= 6)) {
+            L.slowTimer = Math.max(L.slowTimer || 0, 14);
+        }
         L.emit('hit', { result, heavy, weapon: a.weapon.id, contact });
     }
 
@@ -301,6 +306,7 @@ export function createLevelRuntime(def, options = {}) {
         boss.attackBox = null;
         L.bossDefeated = true;
         L.bossClearTimer = 90;
+        L.slowTimer = Math.max(L.slowTimer || 0, 30);
         L.shake(6);
         const c = { x: boss.body.x + boss.body.w / 2, y: boss.body.y + boss.body.h / 2 };
         L.particles.burst(c.x, c.y, 40, { speed: 4.5, colors: ['#b7e4c7', '#52b788', '#ffffff', '#8a93a8'], life: 40, gravity: 0.12, size: 2, sizeVar: 1 });
@@ -519,6 +525,23 @@ export function createLevelRuntime(def, options = {}) {
 
         updatePlayer(player, ctx);
         L.clampPlayerToArena();
+
+        // 刀光拖尾：挥动中的武器尖端轨迹
+        if (player.state === 'attack' && player.attack && player.weaponVisible === 'hand' && player.weapon !== 'fist') {
+            const tip = weaponTipPos(player, 1);
+            L.tipTrail.unshift({
+                x: tip.x,
+                y: tip.y,
+                t: 0,
+                color: WEAPONS[player.weapon].trail,
+                width: player.attack.weapon.swing === 'slash' ? 7 : 4
+            });
+            if (L.tipTrail.length > 14) L.tipTrail.pop();
+        }
+        for (let i = L.tipTrail.length - 1; i >= 0; i--) {
+            L.tipTrail[i].t++;
+            if (L.tipTrail[i].t > 12) L.tipTrail.splice(i, 1);
+        }
 
         // 冲刺残影与冲刺碎墙
         if (player.state === 'dash') {

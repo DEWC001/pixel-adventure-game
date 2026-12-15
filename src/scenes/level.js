@@ -9,11 +9,11 @@ import { createLevelRuntime } from '../game/level.js';
 import { recordLevelClear } from '../game/progress.js';
 import { getCheatEffects } from '../game/cheats.js';
 import { applyCheatStats } from '../game/player.js';
-import { drawLayer } from '../render/background.js';
+import { drawLayer, getVignette, createAmbientParticles, updateAmbientParticles, drawAmbientParticles } from '../render/background.js';
 import { drawDecor, drawTiles } from '../render/tiles.js';
 import { drawPlayer, drawPlayerGhost, drawEnemies, drawPickups, drawObjects, drawProjectiles, drawDebugBoxes } from '../render/entities.js';
 import { drawBoss } from '../render/boss.js';
-import { drawVfx } from '../game/vfx.js';
+import { drawVfx, drawBladeTrail } from '../game/vfx.js';
 import { drawHUD } from '../ui/hud.js';
 import { shadowText } from '../ui/theme.js';
 import { createPauseOverlay, createResultsOverlay } from './overlays.js';
@@ -29,16 +29,25 @@ export function createLevelScene(g) {
     let flash = 0;
     let flashColor = '#ffffff';
     let deadFade = 0;
+    let ambient = [];
 
     const hooks = {
         jump: ({ double }) => g.audio.sfx(double ? 'doubleJump' : 'jump'),
         land: () => g.audio.sfx('land'),
         dash: () => g.audio.sfx('dash'),
         swing: (a) => g.audio.sfx(a.def.sfx),
-        hit: ({ heavy }) => {
-            g.audio.sfx(heavy ? 'hitHeavy' : 'hit');
-            flash = 2;
+        hit: ({ heavy, result }) => {
+            const combo = L.player.comboHits || 0;
+            const pitch = 1 + Math.min(0.5, combo * 0.04);
+            if (heavy) {
+                g.audio.sfx('crit', { pitch, volume: 1.2 });
+                g.zoom = Math.min(5, (g.zoom || 0) + 3);
+            } else {
+                g.audio.sfx('hit', { pitch });
+            }
+            flash = heavy ? 4 : 2;
             flashColor = '#ffffff';
+            void result;
         },
         block: () => g.audio.sfx('block'),
         kill: () => g.audio.sfx('kill'),
@@ -70,6 +79,7 @@ export function createLevelScene(g) {
             first = true;
         },
         bossStart: () => {
+            camera.shake(5, 12);
             g.audio.sfx('bossRoar');
             g.audio.playBgm('boss');
             camera.setBounds(L.arena.left, 0, L.arena.right - L.arena.left, Math.max(VIEW_H, L.pixelHeight));
@@ -133,6 +143,7 @@ export function createLevelScene(g) {
             camera.setBounds(0, 0, L.pixelWidth, Math.max(VIEW_H, L.pixelHeight));
             camera.snapTo(L.player.body.x + 5, L.player.body.y);
             theme = THEMES[def.theme];
+            ambient = createAmbientParticles(theme);
             time = 0;
             first = true;
             clearDelay = 0;
@@ -177,7 +188,18 @@ export function createLevelScene(g) {
                 return;
             }
 
-            L.update(input);
+            // 终结慢镜头：每 3 帧推进一次世界，画面仍在渲染
+            if (L.slowTimer > 0) {
+                L.slowTimer--;
+                if (L.slowTimer % 3 === 0) L.update(input);
+                else {
+                    L.particles.update();
+                    L.vfx.update();
+                }
+            } else {
+                L.update(input);
+            }
+            if (g.zoom) g.zoom = Math.max(0, g.zoom - 0.4);
             deadFade = L.player.dead ? Math.min(1, deadFade + 0.04) : Math.max(0, deadFade - 0.08);
 
             const p = L.player;
@@ -206,9 +228,15 @@ export function createLevelScene(g) {
             w.fillStyle = '#000';
             w.fillRect(0, 0, VIEW_W, VIEW_H);
             w.drawImage(bg.sky, 0, 0);
+            drawLayer(w, bg.sun, camX, 0, 0.03, 0);
             drawLayer(w, bg.far, camX, camY, 0.12, 0.05, 0);
             drawLayer(w, bg.mid, camX, camY, 0.3, 0.15, 0);
+            // 斜射光束：缓慢漂移 + 呼吸
+            w.globalAlpha = 0.55 + Math.sin(time * 0.008) * 0.2;
+            w.drawImage(bg.rays, Math.round(-((camX * 0.2 + time * 0.12) % VIEW_W)), 0);
+            w.globalAlpha = 1;
             drawLayer(w, bg.near, camX, camY, 0.55, 0.3, 0);
+            drawLayer(w, bg.hazeLayer, camX, camY, 0.45, 0.2, 150);
 
             const tiles = g.sheets.tiles[L.def.theme];
             const decor = g.sheets.decor[L.def.theme];
@@ -238,8 +266,13 @@ export function createLevelScene(g) {
             const hitFlash = L.hitstop > 2 ? '#ffffff' : null;
             drawPlayer(w, g.sheets, L.player, camX, camY, alpha, time, hitFlash);
             drawVfx(w, L.vfx, camX, camY, (ghost) => drawPlayerGhost(w, g.sheets, ghost, camX, camY), e => e.type !== 'ghost');
+            drawBladeTrail(w, L.tipTrail, camX, camY);
             L.particles.draw(w, camX, camY);
             L.particles.drawTexts(w, camX, camY);
+            // 氛围粒子（飘叶 / 浮尘 / 余烬）与渐晕
+            updateAmbientParticles(ambient, camX, camY);
+            drawAmbientParticles(w, ambient, camX, camY, theme, time);
+            w.drawImage(getVignette(), 0, 0);
 
             if (g.debug && g.debugHitboxes) drawDebugBoxes(w, L, camX, camY);
         },
