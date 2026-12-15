@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="像素勇者：遗失的水晶 —— 收集五颗钻石的像素风网页小游戏">
+    <meta name="description" content="像素勇者：遗失的水晶 —— 横版闯关像素动作游戏">
     <link rel="icon" href="data:,">
     <title>像素勇者：遗失的水晶</title>
     <style>
@@ -20,29 +20,30 @@
         body {
             margin: 0;
             padding: 0;
-            background: radial-gradient(circle at 50% 25%, #1b2433 0%, #07090d 70%);
+            background: radial-gradient(circle at 50% 20%, #16303a 0%, #07090d 70%);
             display: flex;
             justify-content: center;
             align-items: center;
             overflow: hidden;
+            font-family: "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
         }
 
         #gameCanvas {
             display: block;
-            width: min(96vw, calc(96vh * 4 / 3));
-            height: auto;
-            aspect-ratio: 4 / 3;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
             background: #000;
-            border: 1px solid rgba(255, 255, 255, 0.28);
+            border: 1px solid rgba(255, 255, 255, 0.18);
             border-radius: 6px;
             box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
             touch-action: none;
             user-select: none;
+            cursor: default;
         }
     </style>
 </head>
 <body>
-    <canvas id="gameCanvas" width="800" height="600"></canvas>
-    <script type="module" src="./src/game.js"></script>
+    <canvas id="gameCanvas" width="480" height="272"></canvas>
+    <script type="module" src="./src/main.js"></script>
 </body>
 </html>
