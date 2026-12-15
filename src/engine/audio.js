@@ -1,4 +1,10 @@
 // Web Audio 合成音效 + 简易芯片音乐音序器（零音频资源）
+/** 音序器时钟对齐：掉队（切后台被节流）时不补播积压音符，直接对齐到当前时间 */
+export function resyncSchedule(nextTime, now, lead = 0.075) {
+    if (nextTime < now + 0.02) return now + lead;
+    return nextTime;
+}
+
 export function createAudio() {
     let ctx = null;
     let master = null;
@@ -8,6 +14,8 @@ export function createAudio() {
     const settings = { sfx: true, bgm: true };
     let sequencer = null;
     let pendingTrack = null;
+    let currentTrack = null;
+    let musicRunning = false;
 
     function ensure() {
         if (ctx) {
@@ -209,12 +217,16 @@ export function createAudio() {
     function startSequencer(name) {
         if (!ensure()) return;
         stopSequencer();
+        currentTrack = name;
+        musicRunning = true;
         const track = TRACKS[name] || TRACKS.forest;
         const stepDur = 60 / track.bpm / 2;
         let step = 0;
         let nextTime = ctx.currentTime + 0.1;
         sequencer = setInterval(() => {
-            if (!ctx) return;
+            if (!ctx || !musicRunning) return;
+            if (typeof document !== 'undefined' && document.hidden) return;
+            nextTime = resyncSchedule(nextTime, ctx.currentTime);
             while (nextTime < ctx.currentTime + 0.15) {
                 if (settings.bgm) {
                     const bar = Math.floor(step / 16) % track.lead.length;
@@ -249,6 +261,18 @@ export function createAudio() {
     function stopSequencer() {
         if (sequencer) clearInterval(sequencer);
         sequencer = null;
+        musicRunning = false;
+    }
+
+    // 切后台暂停 BGM，回来重新对齐音符，避免节流造成的追帧爆音
+    if (typeof document !== 'undefined' && document.addEventListener) {
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                stopSequencer();
+            } else if (currentTrack && unlocked) {
+                startSequencer(currentTrack);
+            }
+        });
     }
 
     return {
@@ -282,6 +306,7 @@ export function createAudio() {
         },
         stopBgm() {
             stopSequencer();
+            currentTrack = null;
             pendingTrack = null;
         },
         get ready() {

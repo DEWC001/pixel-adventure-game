@@ -5,6 +5,7 @@ import { UI } from '../data/palette.js';
 import { panel, button, text, pointInRect, formatTime, drawCrystals, shadowText } from '../ui/theme.js';
 import { drawFrame } from '../render/atlas.js';
 import { createCampScene } from './camp.js';
+import { createLevelScene } from './level.js';
 
 const TOGGLES = [
     { key: 'shake', label: '震屏' },

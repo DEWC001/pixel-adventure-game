@@ -179,6 +179,12 @@ function applyDebugParams() {
     }
     const sim = Number(params.get('sim')) || 0;
     const demo = params.get('demo');
+    const clickAtRaw = params.get('clickAt');
+    let clickAt = null;
+    if (clickAtRaw) {
+        const [f, cx, cy] = clickAtRaw.split(',').map(Number);
+        clickAt = { f, x: cx, y: cy };
+    }
     const click = params.get('click');
     if (click) {
         const [cx, cy] = click.split(',').map(Number);
@@ -203,6 +209,11 @@ function applyDebugParams() {
         if (params.has('god')) Lv.player.god = true;
     }
     for (let i = 0; i < sim; i++) {
+        if (clickAt && i === clickAt.f) {
+            pointer.x = clickAt.x;
+            pointer.y = clickAt.y;
+            pointer.clicked = true;
+        }
         applyDemo(demo, i);
         update();
     }
