@@ -51,10 +51,7 @@ export function createLevelScene(g) {
         drink: () => g.audio.sfx('drink'),
         checkpoint: () => g.audio.sfx('checkpoint'),
         crystal: () => g.audio.sfx('crystal'),
-        spring: (p) => {
-            g.audio.sfx('spring');
-            L.springAnim = { tx: Math.floor((p.body.x + p.body.w / 2) / TILE), ty: Math.floor((p.body.y + p.body.h) / TILE) + 1, t: 0 };
-        },
+        spring: () => g.audio.sfx('spring'),
         break: () => g.audio.sfx('break'),
         explode: () => g.audio.sfx('explode'),
         spike: () => {

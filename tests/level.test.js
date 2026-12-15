@@ -185,3 +185,31 @@ test('连段对同一敌人打出多段伤害（回归：第 2、3 段被去重�
     assert.ok(dealt >= 5, `连续攻击应造成多段伤害，实际只掉了 ${dealt} 血`);
     assert.ok(L.player.comboHits >= 4, `连击数应累计，实际 ${L.player.comboHits}`);
 });
+
+test('落在弹簧上会弹起并记录动画（回归：场景回调在弹簧处抛错导致整局冻结）', () => {
+    const events = [];
+    const { L, input } = makeRuntime(LEVELS[0], { spring: () => events.push('spring') });
+    for (let i = 0; i < 10; i++) {
+        L.update(input);
+        input.tick();
+    }
+    // 1-1 的弹簧在 (109, 14)，把玩家放到它正上方落下
+    const b = L.player.body;
+    b.x = 109 * 16 + 3;
+    b.y = 12 * 16 - 24;
+    b.px = b.x;
+    b.py = b.y;
+    b.vx = 0;
+    b.vy = 0;
+    b.onGround = false;
+    let bounced = false;
+    for (let i = 0; i < 60; i++) {
+        L.update(input);
+        input.tick();
+        if (events.length > 0 && L.player.body.vy < -6) bounced = true;
+    }
+    assert.deepEqual(events, ['spring']);
+    assert.ok(bounced, '应获得向上弹射速度');
+    assert.ok(L.springAnim, '应记录弹簧动画位置');
+    assert.equal(L.springAnim.tx, 109);
+});

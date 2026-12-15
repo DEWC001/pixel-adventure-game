@@ -131,8 +131,15 @@ function render(alpha) {
     scenes.drawUI(g);
 }
 
+let errorCount = 0;
 function frame(now) {
-    loop.frame(now, update, render);
+    try {
+        loop.frame(now, update, render);
+    } catch (error) {
+        errorCount++;
+        if (errorCount <= 5) console.error('帧更新出错（已跳过该帧）', error);
+        else if (errorCount === 6) console.error('同局帧错误超过 5 次，后续不再重复打印');
+    }
     requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

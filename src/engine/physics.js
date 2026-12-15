@@ -1,5 +1,5 @@
 import { TILE } from '../core/constants.js';
-import { getTile, isBlockingFor, T } from './tilemap.js';
+import { getTile, isBlockingFor, onewayCatches, T } from './tilemap.js';
 
 /**
  * 刚体：x/y 为碰撞盒左上角，px/py 为上一帧位置（渲染插值用）
@@ -94,9 +94,8 @@ export function moveBody(body, map, movers = []) {
 
             for (let tx = tx0; tx <= tx1; tx++) {
                 const value = getTile(map, tx, ty);
-                if (!isBlockingFor(value, body)) continue;
-                // 单向平台只在上一帧还位于平台上方时才接住
-                if (value === T.ONEWAY && prevBottom > ty * TILE + 0.01) continue;
+                // 实心类永远接住；单向平台只在上一帧仍位于平台上方（或正在下跳）时接住
+                if (!isBlockingFor(value) && !onewayCatches(value, body, prevBottom, ty * TILE)) continue;
                 if (landedY === null || ty * TILE < landedY) {
                     landedY = ty * TILE;
                     groundTile = value;
@@ -143,7 +142,7 @@ function columnBlocked(map, tx, y, h, body) {
     const ty0 = Math.floor(y / TILE);
     const ty1 = Math.floor((y + h - 0.001) / TILE);
     for (let ty = ty0; ty <= ty1; ty++) {
-        if (isBlockingFor(getTile(map, tx, ty), body)) return true;
+        if (isBlockingFor(getTile(map, tx, ty))) return true;
     }
     return false;
 }
@@ -153,7 +152,7 @@ function rowBlocked(map, ty, x, w, body) {
     const tx0 = Math.floor(x / TILE);
     const tx1 = Math.floor((x + w - 0.001) / TILE);
     for (let tx = tx0; tx <= tx1; tx++) {
-        if (isBlockingFor(getTile(map, tx, ty), body)) return true;
+        if (isBlockingFor(getTile(map, tx, ty))) return true;
     }
     return false;
 }

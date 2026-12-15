@@ -36,11 +36,14 @@ export function isSolidTile(value) {
     return value === T.SOLID || value === T.BREAK || value === T.SPRING;
 }
 
-/** 该瓦片是否会挡住这个物体（单向平台在下跳期间不挡） */
-export function isBlockingFor(value, body) {
-    if (isSolidTile(value)) return true;
-    if (value === T.ONEWAY) return body.dropTimer <= 0;
-    return false;
+/** 通用阻挡（侧向移动与顶头）：只算实心类；单向平台只在下落着地的分支里单独处理 */
+export function isBlockingFor(value) {
+    return isSolidTile(value);
+}
+
+/** 单向平台是否接住这次下落：从上方落下且没有在下跳 */
+export function onewayCatches(value, body, prevBottom, tileTop) {
+    return value === T.ONEWAY && body.dropTimer <= 0 && prevBottom <= tileTop + 0.01;
 }
 
 /** 尖刺的伤害判定框：瓦片下半部分，留出边缘容错 */
@@ -63,7 +66,7 @@ export function columnBlocked(map, tx, y, h, body) {
     const ty0 = Math.floor(y / TILE);
     const ty1 = Math.floor((y + h - 0.001) / TILE);
     for (let ty = ty0; ty <= ty1; ty++) {
-        if (isBlockingFor(getTile(map, tx, ty), body)) return true;
+        if (isBlockingFor(getTile(map, tx, ty))) return true;
     }
     return false;
 }

@@ -123,3 +123,47 @@ test('自动拼接掩码与尖刺判定', () => {
     setTile(map, 5, 9, T.EMPTY);
     assert.equal(rectOverlapsTile(map, body, T.SPIKE, spikeRect), false);
 });
+
+test('单向平台：从下方起跳能真正穿过（不被平台底面挡住）', () => {
+    const map = flatMap();
+    for (let x = 4; x < 8; x++) setTile(map, x, 6, T.ONEWAY);
+    const body = createBody(80, 7 * 16 + 8, 10, 24); // 头顶已接近平台底面
+    body.vy = -5;
+    let frames = 0;
+    while (body.y + body.h >= 6 * 16 && frames < 30) {
+        body.vy = -5; // 持续向上的速度，模拟跳跃上升
+        moveBody(body, map);
+        frames++;
+    }
+    assert.ok(body.y + body.h < 6 * 16, `应穿到平台上方，实际底部 ${(body.y + body.h).toFixed(1)}（${frames} 帧）`);
+    assert.equal(body.hitCeil, false);
+});
+
+test('单向平台：侧向移动不会被平台边缘挡住', () => {
+    const map = flatMap();
+    setTile(map, 8, 6, T.ONEWAY);
+    const body = createBody(100, 6 * 16 - 10, 10, 24); // 身体与平台同一行
+    body.vx = 2;
+    for (let i = 0; i < 26; i++) {
+        body.vy = 0;
+        moveBody(body, map);
+    }
+    assert.ok(body.x > 8 * 16 + 16, `应穿过平台所在列，实际 x=${body.x}`);
+    assert.equal(body.hitWall, 0);
+});
+
+test('单向平台：从上方落下仍被接住，且落地后能站稳', () => {
+    const map = flatMap();
+    for (let x = 4; x < 8; x++) setTile(map, x, 6, T.ONEWAY);
+    const body = createBody(80, 4 * 16, 10, 24);
+    body.vy = 1;
+    let landed = false;
+    for (let i = 0; i < 20; i++) {
+        body.vy = Math.min(body.vy + 0.3, 6);
+        moveBody(body, map);
+        if (body.landed) landed = true;
+    }
+    assert.ok(landed);
+    assert.equal(body.onGround, true);
+    assert.equal(body.y + body.h, 6 * 16);
+});

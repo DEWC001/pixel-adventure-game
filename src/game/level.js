@@ -122,6 +122,11 @@ export function createLevelRuntime(def, options = {}) {
             L.emit('death');
         },
         onSpring(p) {
+            L.springAnim = {
+                tx: Math.floor((p.body.x + p.body.w / 2) / TILE),
+                ty: Math.floor((p.body.y + p.body.h) / TILE) + 1,
+                t: 0
+            };
             L.particles.burst(centerX(p), p.body.y + p.body.h, 6, { speed: 2, angle: -Math.PI / 2, spread: 2, colors: ['#e63946', '#fff3b0'], life: 12 });
             L.emit('spring');
         },
