@@ -41,8 +41,14 @@ export function createAudio() {
         }
     }
 
+    let currentPitch = 1;
+    let currentVolume = 1;
+
     function tone({ type = 'square', freq = 440, freqEnd = null, dur = 0.1, vol = 0.15, delay = 0, attack = 0.004, target = null }) {
         if (!ctx) return;
+        freq *= currentPitch;
+        if (freqEnd) freqEnd *= currentPitch;
+        vol *= currentVolume;
         const t0 = ctx.currentTime + delay;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
@@ -71,10 +77,10 @@ export function createAudio() {
         src.buffer = noiseBuffer;
         const filter = ctx.createBiquadFilter();
         filter.type = type;
-        filter.frequency.value = freq;
+        filter.frequency.value = freq * currentPitch;
         filter.Q.value = q;
         const gain = ctx.createGain();
-        gain.gain.setValueAtTime(vol, t0);
+        gain.gain.setValueAtTime(vol * currentVolume, t0);
         gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
         src.connect(filter);
         filter.connect(gain);
@@ -174,6 +180,12 @@ export function createAudio() {
             tone({ type: 'sine', freq: 90, freqEnd: 35, dur: 0.4, vol: 0.22 });
         },
         bossStunned: () => [880, 660, 440].forEach((f, i) => tone({ type: 'square', freq: f, dur: 0.12, vol: 0.08, delay: i * 0.08 })),
+        crit: () => {
+            tone({ type: 'sine', freq: 90, freqEnd: 32, dur: 0.35, vol: 0.3 });
+            tone({ type: 'square', freq: 220, freqEnd: 70, dur: 0.2, vol: 0.14 });
+            noise({ dur: 0.25, freq: 700, vol: 0.28, type: 'lowpass' });
+            noise({ dur: 0.1, freq: 3500, vol: 0.12 });
+        },
         bossTeleport: () => tone({ type: 'sine', freq: 1200, freqEnd: 300, dur: 0.2, vol: 0.08 }),
         clear: () => [523, 659, 784, 1046, 1318].forEach((f, i) => tone({ type: 'triangle', freq: f, dur: 0.35, vol: 0.1, delay: i * 0.1 })),
         select: () => tone({ type: 'square', freq: 880, dur: 0.05, vol: 0.06 }),
@@ -291,11 +303,15 @@ export function createAudio() {
             Object.assign(settings, next);
             if (bgmGain) bgmGain.gain.value = settings.bgm ? 0.55 : 0;
         },
-        sfx(name) {
+        sfx(name, options = {}) {
             if (!settings.sfx || !unlocked) return;
             if (!ensure()) return;
+            currentPitch = options.pitch ?? 1;
+            currentVolume = options.volume ?? 1;
             const fn = SFX[name];
             if (fn) fn();
+            currentPitch = 1;
+            currentVolume = 1;
         },
         playBgm(name) {
             if (!unlocked) {

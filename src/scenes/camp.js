@@ -8,7 +8,7 @@ import { WEAPONS, WEAPON_ORDER } from '../data/weapons.js';
 import { ECONOMY } from '../data/tuning.js';
 import { MAX_POTIONS, canAfford, payCoins } from '../game/progress.js';
 import { drawFrame } from '../render/atlas.js';
-import { drawLayer } from '../render/background.js';
+import { drawLayer, getVignette } from '../render/background.js';
 import { drawPlayer } from '../render/entities.js';
 import { createPlayer } from '../game/player.js';
 import { text, panel, button, pointInRect, formatTime, drawCrystals, shadowText } from '../ui/theme.js';
@@ -175,9 +175,14 @@ export function createCampScene(g) {
             const themeId = LEVELS[nextLevelIndex()].theme;
             const bg = g.backgrounds[themeId];
             w.drawImage(bg.sky, 0, 0);
+            drawLayer(w, bg.sun, scroll * 0.05, 0, 0.03);
             drawLayer(w, bg.far, scroll * 0.2, 0, 0.1);
             drawLayer(w, bg.mid, scroll * 0.4, 0, 0.3);
+            w.globalAlpha = 0.5 + Math.sin(time * 0.008) * 0.2;
+            w.drawImage(bg.rays, Math.round(-((scroll * 0.2 + time * 0.12) % VIEW_W)), 0);
+            w.globalAlpha = 1;
             drawLayer(w, bg.near, scroll, 0, 0.6);
+            drawLayer(w, bg.hazeLayer, scroll * 0.4, 0, 0.2, 150);
             const theme = THEMES[themeId];
             const tiles = g.sheets.tiles[themeId];
             for (let x = -TILE; x < VIEW_W + TILE; x += TILE) drawFrame(w, tiles, 'grassTop', x, VIEW_H - TILE);
@@ -209,6 +214,7 @@ export function createCampScene(g) {
             if (hero.trail.length > 10) hero.trail.pop();
             drawPlayer(w, g.sheets, hero, 0, 0, 1, time);
             drawFrame(w, g.sheets.items, 'gate', VIEW_W - 64, VIEW_H - TILE - 40);
+            w.drawImage(getVignette(), 0, 0);
         },
         drawUI(g2) {
             const ctx = g2.ui;

@@ -14,9 +14,13 @@ function lerpPos(body, alpha) {
     return { x: body.px + (body.x - body.px) * alpha, y: body.py + (body.y - body.py) * alpha };
 }
 
+export function spriteOffY(frameName) {
+    return String(frameName).startsWith('crouch') ? -11 : SPRITE_OFF_Y;
+}
+
 export function playerDrawPos(player, alpha) {
     const pos = renderPos(player, alpha);
-    return { x: pos.x + SPRITE_OFF_X, y: pos.y + SPRITE_OFF_Y };
+    return { x: pos.x + SPRITE_OFF_X, y: pos.y + spriteOffY(player.poseFrame) };
 }
 
 /** 围巾：用轨迹点画一条随速度摆动的红围巾 */
@@ -26,7 +30,8 @@ function drawScarf(ctx, player, sx, sy, time, camX, camY) {
     const speed = Math.abs(player.body.vx) + Math.abs(player.body.vy);
     const f = player.facing;
     const rootX = sx + (f > 0 ? 6.5 : 9.5);
-    const rootY = sy + 9.5;
+    const offY = spriteOffY(player.poseFrame);
+    const rootY = sy + (offY === -11 ? 20 : 9.5);
     ctx.strokeStyle = '#b8202f';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -36,13 +41,13 @@ function drawScarf(ctx, player, sx, sy, time, camX, camY) {
         const t = trail[i];
         const wave = Math.sin(time * 0.35 + i * 0.9) * (0.6 + speed * 0.25);
         const tx = t.x + SPRITE_OFF_X + (f > 0 ? 6.5 : 9.5) - f * i * 0.6 - camX;
-        const ty = t.y + SPRITE_OFF_Y + 9.5 + i * 0.5 + wave - camY;
+        const ty = t.y + offY + (offY === -11 ? 20 : 9.5) + i * 0.5 + wave - camY;
         ctx.lineTo(tx, ty);
     }
     ctx.stroke();
     ctx.fillStyle = '#e63946';
     const last = trail[segs];
-    if (last) ctx.fillRect(Math.round(last.x + SPRITE_OFF_X + (f > 0 ? 6.5 : 9.5) - f * segs * 0.6 - camX) - 1, Math.round(last.y + SPRITE_OFF_Y + 9.5 + segs * 0.5 - camY) - 1, 3, 3);
+    if (last) ctx.fillRect(Math.round(last.x + SPRITE_OFF_X + (f > 0 ? 6.5 : 9.5) - f * segs * 0.6 - camX) - 1, Math.round(last.y + offY + (offY === -11 ? 20 : 9.5) + segs * 0.5 - camY) - 1, 3, 3);
 }
 
 function handPosition(player, sx, sy) {

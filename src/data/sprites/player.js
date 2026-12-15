@@ -184,6 +184,38 @@ const L_FALL = [
     '................'
 ];
 
+// 蹲姿：头/躯干整体下移，腿折叠，身高 14px
+const CROUCH_HEAD = shiftDown(HEAD, 11);
+const CROUCH_SCARF = '....0RRRRRR0....';
+const CROUCH_TORSO = [
+    '...0BBBBBBBB0...',
+    '..0BBBBBBBBBB0..',
+    '..0sBBBBBBBBs0..',
+    '...0kkkkkkkk0...',
+    '..0KKKK00KKKK0..'
+];
+const CROUCH_TORSO_B = [
+    '...0BBBBBBBB0...',
+    '..0BBBBBBBBBB0..',
+    '..0sBBBBBBBBs0..',
+    '...0kkkkkkkk0...',
+    '.0KKK0..0KKKK0..'
+];
+const CROUCH_WINDUP = [
+    '...0BBBBBBBB0...',
+    '..0sBBBBBBBB0...',
+    '...0BBBBBBBB0...',
+    '...0kkkkkkkk0...',
+    '..0KKKK00KKKK0..'
+];
+const CROUCH_STRIKE = [
+    '...0BBBBBBBB0...',
+    '..0BBBBBBBBs0...',
+    '...0BBBBBBBB0...',
+    '...0kkkkkkkk0...',
+    '..0KKKK00KKKK0..'
+];
+
 // 冲刺：双腿向后拖
 const L_DASH = [
     '...0222002220...',
@@ -231,7 +263,13 @@ const frames = {
     follow: pose(HEAD, T_FOLLOW, L_NEAR_FWD),
     follow_air: pose(HEAD, T_FOLLOW, L_JUMP),
     up: pose(HEAD, T_UP, L_JUMP),
-    down: pose(HEAD, T_DOWN, L_JUMP)
+    down: pose(HEAD, T_DOWN, L_JUMP),
+    crouch: frame(W, H, stack(CROUCH_HEAD, [CROUCH_SCARF], CROUCH_TORSO)),
+    crouchWalk0: frame(W, H, stack(CROUCH_HEAD, [CROUCH_SCARF], CROUCH_TORSO)),
+    crouchWalk1: frame(W, H, stack(CROUCH_HEAD, [CROUCH_SCARF], CROUCH_TORSO_B)),
+    crouch_windup: frame(W, H, stack(CROUCH_HEAD, [CROUCH_SCARF], CROUCH_WINDUP)),
+    crouch_strike: frame(W, H, stack(CROUCH_HEAD, [CROUCH_SCARF], CROUCH_STRIKE)),
+    crouch_follow: frame(W, H, stack(CROUCH_HEAD, [CROUCH_SCARF], CROUCH_STRIKE))
 };
 
 // 各姿势的手部锚点（武器握点），单位为精灵像素
@@ -242,7 +280,11 @@ const hands = {
     strike: [12.5, 12.5],
     follow: [11.5, 13.5],
     up: [10.5, 9.5],
-    down: [11.5, 15.5]
+    down: [11.5, 15.5],
+    crouch: [11.5, 23.5],
+    crouch_windup: [3.5, 22.5],
+    crouch_strike: [12.5, 22.5],
+    crouch_follow: [11.5, 23.5]
 };
 
 // 围巾根部（颈部）位置

@@ -42,14 +42,22 @@ function paintGolem(rect, boss, pose, white) {
     rect(12, 36, 4, 4, stoneDark);
     rect(28, 40, 5, 3, stoneDark);
     rect(18, 30, 6, 2, stoneLight);
-    // 头
-    roundedBody(rect, 12, 6, 24, 16, stone, outline, 3);
-    rect(14, 8, 20, 3, moss);
-    // 眼睛
+    // 头：熊猫人巨石（黑耳朵、黑眼圈、咧嘴笑）
+    roundedBody(rect, 12, 6, 24, 16, white || '#f8f9fa', outline, 3);
+    rect(12, 4, 6, 4, white || '#1a1a2e');
+    rect(30, 4, 6, 4, white || '#1a1a2e');
+    rect(14, 6, 3, 3, white || '#2b2d42');
+    rect(31, 6, 3, 3, white || '#2b2d42');
+    rect(16, 10, 6, 5, white || '#2b2d42');
+    rect(26, 10, 6, 5, white || '#2b2d42');
+    rect(17, 11, 2, 2, white || '#f8f9fa');
+    rect(27, 11, 2, 2, white || '#f8f9fa');
+    rect(18, 17, 12, 3, white || '#1a1a2e');
+    rect(19, 17, 10, 1, white || '#ffffff');
+    rect(20, 19, 8, 1, white || '#f8f9fa');
     const f = boss.facing;
-    rect(17, 12, 4, 4, eye);
-    rect(27, 12, 4, 4, eye);
-    rect(f > 0 ? 29 : 17, 12, 2, 4, white || '#ffffff');
+    void f;
+    void eye;
     // 手臂
     let la = [0, 24];
     let ra = [38, 24];
@@ -85,10 +93,17 @@ function paintGuardian(rect, boss, pose, white) {
     rect(10, 26, 16, 2, dark);
     rect(10, 38, 16, 2, dark);
     rect(12, 22, 4, 24, light);
-    // 头
+    // 头：金馆长笑（眯眼 + 咧到耳根的大嘴）
     roundedBody(rect, 10, 6, 16, 14, stone, outline, 3);
-    rect(12, 6, 12, 3, light);
-    rect(13, 11, 10, 3, glow);
+    rect(12, 6, 12, 2, light);
+    rect(12, 10, 4, 1, outline);
+    rect(20, 10, 4, 1, outline);
+    rect(13, 11, 2, 1, glow);
+    rect(21, 11, 2, 1, glow);
+    rect(12, 13, 12, 5, white || '#1a1a2e');
+    rect(12, 13, 12, 2, white || '#f8f9fa');
+    rect(13, 16, 10, 1, white || '#f8f9fa');
+    rect(14, 17, 8, 1, white || '#1a1a2e');
     // 肩甲
     roundedBody(rect, 2, 18, 10, 8, dark, outline, 2);
     roundedBody(rect, 24, 18, 10, 8, dark, outline, 2);
@@ -121,8 +136,13 @@ function paintShadowlord(rect, boss, pose, white) {
     rect(10, 18, 6, 2, trim);
     // 头
     roundedBody(rect, 7, 4, 12, 12, body, outline, 2);
-    rect(9, 8, 8, 3, glow);
-    rect(f > 0 ? 14 : 9, 8, 2, 3, white || '#ffffff');
+    rect(9, 8, 3, 1, glow);
+    rect(10, 9, 3, 1, glow);
+    rect(15, 8, 3, 1, glow);
+    rect(14, 9, 3, 1, glow);
+    rect(f > 0 ? 16 : 9, 9, 1, 1, white || '#ffffff');
+    rect(11, 13, 4, 1, trim);
+    rect(15, 12, 2, 1, trim);
     // 剑
     let sx = 20;
     let sy = 20;

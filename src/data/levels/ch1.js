@@ -16,6 +16,9 @@ export function build1_1() {
     b.floor(24, 4, 17);
     b.coinRow(25, 15, 2);
     b.floor(28, 14, 15);
+    b.block(28, 12, 8, 2);
+    b.sign(26, 14, '按住 S / ↓ 下蹲，可以钻进低洞');
+    b.coinRow(29, 14, 5);
     b.enemy('slime', 33, 14);
     b.enemy('slime', 38, 14);
 
@@ -147,6 +150,9 @@ export function build1_2() {
     b.coinArc(108, 18, 5);
 
     // 高地与深坑
+    b.block(116, 17, 10, 2);
+    b.sign(114, 19, '按住 S / ↓ 下蹲钻低洞');
+    b.coinRow(117, 19, 8);
     b.floor(132, 20, 18);
     b.enemy('skeleton', 140, 17);
     b.enemy('plant', 147, 17);
@@ -221,6 +227,9 @@ export function build1_3() {
     b.enemy('slime', 106, 15);
 
     // 木箱墙
+    b.block(102, 13, 10, 2);
+    b.sign(100, 15, '按住 S / ↓ 下蹲钻低洞');
+    b.coinRow(103, 15, 6);
     b.floor(112, 30, 16);
     b.sign(115, 15, '木箱挡住了去路');
     b.breakable(118, 13, 2, 3);

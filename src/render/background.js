@@ -197,9 +197,12 @@ export function buildNearLayer(theme, seed) {
 export function buildBackground(theme, seed = 1) {
     return {
         sky: buildSky(theme),
+        sun: buildSun(theme),
         far: buildFarLayer(theme, seed),
         mid: buildMidLayer(theme, seed),
         near: buildNearLayer(theme, seed),
+        rays: buildGodRays(theme),
+        hazeLayer: buildHaze(theme),
         haze: theme.haze
     };
 }
@@ -211,4 +214,147 @@ export function drawLayer(ctx, canvas, camX, camY, factorX, factorY = 0, yOffset
     ctx.drawImage(canvas, Math.round(offset), y);
     if (offset > 0) ctx.drawImage(canvas, Math.round(offset) - VIEW_W, y);
     else if (offset < 0) ctx.drawImage(canvas, Math.round(offset) + VIEW_W, y);
+}
+
+// ---------- 光影层：日月辉光、斜射光束、地平雾、渐晕、氛围粒子 ----------
+
+/** 日月盘与辉光（像素同心圆 + 半透明光晕） */
+export function buildSun(theme) {
+    const isCastle = theme.id === 'castle';
+    const isRuins = theme.id === 'ruins';
+    const cx = isCastle ? 340 : 366;
+    const cy = isCastle ? 66 : 52;
+    const r = isCastle ? 22 : 15;
+    const core = isCastle ? '#e9c6ff' : isRuins ? '#f2f4ff' : '#fff3b0';
+    const halo = isCastle ? 'rgba(199, 125, 255, 0.22)' : isRuins ? 'rgba(219, 224, 245, 0.2)' : 'rgba(255, 227, 138, 0.28)';
+    const halo2 = isCastle ? 'rgba(199, 125, 255, 0.1)' : isRuins ? 'rgba(219, 224, 245, 0.09)' : 'rgba(255, 227, 138, 0.12)';
+    return pixelCanvas(VIEW_W, VIEW_H, (ctx, px) => {
+        for (let y = 0; y < VIEW_H; y++) {
+            for (let x = 0; x < VIEW_W; x++) {
+                const d = Math.hypot(x - cx, y - cy);
+                if (d < r * 4.6 && d > r * 2.6) px(x, y, halo2);
+                else if (d < r * 2.6 && d > r * 1.35) px(x, y, halo);
+                else if (d < r * 1.35) px(x, y, core);
+            }
+        }
+        // 日盘上的暗斑（月球质感）
+        if (isCastle || isRuins) {
+            for (let y = 0; y < VIEW_H; y++) {
+                for (let x = 0; x < VIEW_W; x++) {
+                    const d1 = Math.hypot(x - (cx - 6), y - (cy - 3));
+                    const d2 = Math.hypot(x - (cx + 7), y - (cy + 5));
+                    const d3 = Math.hypot(x - (cx + 1), y - (cy - 9));
+                    if (d1 < 4 || d2 < 3 || d3 < 2) px(x, y, 'rgba(120, 110, 160, 0.25)');
+                }
+            }
+        }
+        void ctx;
+    });
+}
+
+/** 斜射光束层：从左上向右下的半透明光带，可随时间轻微摆动 */
+export function buildGodRays(theme) {
+    const color = theme.id === 'castle' ? 'rgba(155, 93, 229, ALPHA)' : theme.id === 'ruins' ? 'rgba(219, 224, 245, ALPHA)' : 'rgba(255, 241, 168, ALPHA)';
+    const canvas = document.createElement('canvas');
+    canvas.width = VIEW_W;
+    canvas.height = VIEW_H;
+    const ctx = canvas.getContext('2d');
+    const rays = [
+        { x: 60, w: 26, a: 0.16 },
+        { x: 120, w: 14, a: 0.11 },
+        { x: 200, w: 40, a: 0.08 },
+        { x: 320, w: 18, a: 0.1 }
+    ];
+    for (const ray of rays) {
+        const grad = ctx.createLinearGradient(ray.x, 0, ray.x + 140, VIEW_H);
+        grad.addColorStop(0, color.replace('ALPHA', String(ray.a)));
+        grad.addColorStop(0.6, color.replace('ALPHA', String(ray.a * 0.55)));
+        grad.addColorStop(1, color.replace('ALPHA', '0'));
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(ray.x, -10);
+        ctx.lineTo(ray.x + ray.w, -10);
+        ctx.lineTo(ray.x + ray.w + 150, VIEW_H + 10);
+        ctx.lineTo(ray.x + 150, VIEW_H + 10);
+        ctx.closePath();
+        ctx.fill();
+    }
+    return canvas;
+}
+
+/** 全屏渐晕：边缘压暗，让画面有中心光源感 */
+let vignetteCanvas = null;
+export function getVignette() {
+    if (vignetteCanvas) return vignetteCanvas;
+    const c = document.createElement('canvas');
+    c.width = VIEW_W;
+    c.height = VIEW_H;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(VIEW_W / 2, VIEW_H * 0.45, VIEW_H * 0.3, VIEW_W / 2, VIEW_H * 0.45, VIEW_W * 0.62);
+    g.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    g.addColorStop(0.72, 'rgba(0, 0, 0, 0.06)');
+    g.addColorStop(1, 'rgba(0, 0, 0, 0.3)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    vignetteCanvas = c;
+    return c;
+}
+
+/** 地平雾：横向半透明条带，两层视差 */
+export function buildHaze(theme) {
+    const canvas = document.createElement('canvas');
+    canvas.width = VIEW_W;
+    canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    for (let y = 0; y < 64; y++) {
+        const a = (1 - Math.abs(y - 32) / 32) * 0.35;
+        ctx.fillStyle = theme.haze.replace(/[\d.]+\)$/, `${a.toFixed(3)})`);
+        for (let x = 0; x < VIEW_W; x++) {
+            if ((x + y) % 3 !== 0) ctx.fillRect(x, y, 1, 1);
+        }
+    }
+    return canvas;
+}
+
+/** 氛围粒子：森林飘叶、遗迹浮尘、城堡余烬 */
+export function createAmbientParticles(theme, count = 16) {
+    const list = [];
+    for (let i = 0; i < count; i++) {
+        list.push({
+            x: Math.random() * (VIEW_W + 120),
+            y: Math.random() * VIEW_H,
+            vx: theme.id === 'forest' ? -0.25 - Math.random() * 0.35 : (Math.random() - 0.5) * 0.16,
+            vy: theme.id === 'forest' ? 0.2 + Math.random() * 0.35 : (theme.id === 'castle' ? -0.15 - Math.random() * 0.3 : -0.05 - Math.random() * 0.12),
+            phase: Math.random() * Math.PI * 2,
+            size: theme.id === 'castle' ? 1 : (Math.random() < 0.5 ? 1 : 2),
+            parallax: 0.4 + Math.random() * 0.4
+        });
+    }
+    return list;
+}
+
+export function updateAmbientParticles(list, camX, camY) {
+    for (const p of list) {
+        p.phase += 0.03;
+        p.x += p.vx + Math.sin(p.phase) * 0.15;
+        p.y += p.vy;
+        const sx = p.x - camX * p.parallax;
+        const sy = p.y - camY * p.parallax;
+        if (sx < -20) p.x += VIEW_W + 40;
+        if (sx > VIEW_W + 20) p.x -= VIEW_W + 40;
+        if (sy < -20) p.y += VIEW_H + 40;
+        if (sy > VIEW_H + 20) p.y -= VIEW_H + 40;
+    }
+}
+
+export function drawAmbientParticles(ctx, list, camX, camY, theme, time) {
+    for (const p of list) {
+        const x = Math.round(p.x - camX * p.parallax);
+        const y = Math.round(p.y - camY * p.parallax);
+        const alpha = 0.35 + Math.sin(p.phase * 2 + time * 0.02) * 0.25;
+        ctx.globalAlpha = Math.max(0.1, Math.min(0.85, alpha + 0.2));
+        ctx.fillStyle = theme.ambient;
+        ctx.fillRect(x, y, p.size, p.size);
+    }
+    ctx.globalAlpha = 1;
 }

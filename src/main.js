@@ -15,6 +15,8 @@ import { WEAPON_SPRITES } from './data/sprites/weapons.js';
 import { THEMES, THEME_ORDER } from './data/themes.js';
 import { createTitleScene } from './scenes/title.js';
 import { applyCheat } from './game/cheats.js';
+import { drawBoss } from './render/boss.js';
+import { createBoss } from './game/bosses.js';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -120,6 +122,10 @@ function update() {
 
 function render(alpha) {
     g.alpha = alpha;
+    if (debug && new URLSearchParams(window.location.search).has('sprites')) {
+        drawSpriteReview();
+        return;
+    }
     wctx.setTransform(1, 0, 0, 1, 0, 0);
     wctx.imageSmoothingEnabled = false;
     scenes.drawWorld(g);
@@ -127,7 +133,14 @@ function render(alpha) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (g.zoom > 0) {
+        ctx.save();
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.scale(1 + g.zoom * 0.012, 1 + g.zoom * 0.012);
+        ctx.translate(-canvas.width / 2, -canvas.height / 2);
+    }
     ctx.drawImage(world, 0, 0, canvas.width, canvas.height);
+    if (g.zoom > 0) ctx.restore();
     ctx.setTransform(canvas.width / VIEW_W, 0, 0, canvas.height / VIEW_H, 0, 0);
     scenes.drawUI(g);
 }
@@ -138,7 +151,7 @@ function frame(now) {
         loop.frame(now, update, render);
     } catch (error) {
         errorCount++;
-        if (errorCount <= 5) console.error('帧更新出错（已跳过该帧）', error);
+        if (errorCount <= 5) console.error('帧更新出错（已跳过该帧）', error.stack || error);
         else if (errorCount === 6) console.error('同局帧错误超过 5 次，后续不再重复打印');
     }
     requestAnimationFrame(frame);
@@ -239,10 +252,60 @@ function applyDemo(demo, i) {
     if (demo === 'dash' && i % 40 === 0) { input.keydown('KeyL'); input.keyup('KeyL'); }
     if (demo === 'up') { input.keydown('ArrowUp'); if (i % 12 === 0) { input.keydown('Space'); input.keyup('Space'); } }
     if (demo === 'down') { input.keydown('KeyS'); if (i % 12 === 0) { input.keydown('Space'); input.keyup('Space'); } }
+    if (demo === 'crouch') { input.keydown('KeyD'); input.keydown('KeyS'); }
     if (demo === 'left') input.keydown('KeyA');
     if (demo === 'pause' && i === 5) input.keydown('Escape');
     if (demo === 'pause' && i === 7) input.keyup('Escape');
     if (demo === 'jump') { if (i === 0) { input.keydown('KeyK'); } if (i === 12) { input.keyup('KeyK'); input.keydown('KeyK'); input.keyup('KeyK'); } }
+}
+
+function drawSpriteReview() {
+    const w = wctx;
+    w.setTransform(1, 0, 0, 1, 0, 0);
+    w.imageSmoothingEnabled = false;
+    w.fillStyle = '#14181f';
+    w.fillRect(0, 0, VIEW_W, VIEW_H);
+    w.font = '6px monospace';
+    const Z = 2;
+    const drawRow = (id, atlas, x, y, only = null) => {
+        let xx = x;
+        w.fillStyle = '#9ad2f0';
+        w.fillText(id, x, y);
+        let rowH = 0;
+        for (const name of (only || atlas.names)) {
+            const p = atlas.get(name);
+            w.drawImage(atlas.canvas, p.sx, p.sy, p.w, p.h, xx, y + 8, p.w * Z, p.h * Z);
+            w.fillStyle = '#6a7585';
+            w.fillText(name, xx, y + 8 + p.h * Z + 6);
+            xx += p.w * Z + 12;
+            rowH = Math.max(rowH, p.h * Z + 16);
+        }
+        return rowH;
+    };
+    let y1 = 8;
+    y1 += drawRow('slime', sheets.enemies.slime, 8, y1);
+    y1 += drawRow('bat', sheets.enemies.bat, 8, y1);
+    y1 += drawRow('skeleton', sheets.enemies.skeleton, 8, y1);
+    let y2 = 8;
+    y2 += drawRow('thrower', sheets.enemies.thrower, 252, y2);
+    y2 += drawRow('plant', sheets.enemies.plant, 252, y2);
+    y2 += drawRow('charger', sheets.enemies.charger, 252, y2);
+    const yp = Math.max(y1, y2) + 10;
+    drawRow('player', sheets.player, 8, yp, ['idle', 'crouch', 'jump', 'dash', 'windup', 'strike']);
+    // Boss 三种形态
+    for (const [i, type] of ['golem', 'guardian', 'shadowlord'].entries()) {
+        const boss = createBoss(type, 0, 0);
+        boss.active = true;
+        boss.facing = 1;
+        boss.state = 'idle';
+        w.fillStyle = '#9ad2f0';
+        w.fillText(type, 252 + i * 76, yp);
+        drawBoss(w, boss, -(252 + i * 76), -(yp + 8 + 62), 1, 0);
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(world, 0, 0, canvas.width, canvas.height);
 }
 
 // ---------- 调试接口（仅 ?debug=1） ----------
