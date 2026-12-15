@@ -4,8 +4,8 @@
   "description": "像素勇者：遗失的水晶",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "http-server . -p 8082"
+    "start": "node scripts/serve.mjs",
+    "test": "node --test tests/*.test.js"
   },
   "keywords": [],
   "author": "",

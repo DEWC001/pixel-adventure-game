@@ -1,116 +1,106 @@
 // 动画效果模块
 
-// 绘制玩家攻击动画
+const WEAPON_SLASH_COLORS = {
+    fist: '#ffe8a3',
+    knife: '#d8e7ff',
+    greatsword: '#ffd27a',
+    spear: '#c7f2ff'
+};
+
+/**
+ * 绘制玩家攻击挥砍动画
+ */
 function drawPlayerAttack(ctx, player, camera, assets) {
-    if (player.isAttacking && player.currentWeapon) {
-        const weapon = player.currentWeapon;
-        const direction = player.facingLeft ? -1 : 1;
-        const attackRange = weapon.range;
-        
-        // 计算攻击范围位置
-        const attackX = player.x + (direction > 0 ? player.width : -attackRange);
-        const attackY = player.y;
-        
-        // 绘制攻击范围
-        ctx.save();
-        ctx.globalAlpha = 0.3;
-        
-        // 绘制攻击范围矩形
-        ctx.fillStyle = '#00FFFF';
-        ctx.fillRect(attackX - camera.x, attackY - camera.y, attackRange, player.height);
-        
-        ctx.restore();
-        
-        // 绘制武器图标在攻击范围内闪烁
-        ctx.save();
-        ctx.globalAlpha = 0.5;
-        
-        if (assets.loaded && assets[weapon.type]) {
-            const flash = Math.sin(player.attackTimer * 0.3) > 0;
-            if (flash) {
-                // 计算武器图标的位置
-                const weaponDrawX = attackX - camera.x + (attackRange - weapon.width) / 2;
-                const weaponDrawY = attackY - camera.y + (player.height - weapon.height) / 2;
-                
-                // 朝左时翻转武器图标
-                if (player.facingLeft) {
-                    ctx.save();
-                    ctx.translate(weaponDrawX + weapon.width, weaponDrawY);
-                    ctx.scale(-1, 1);
-                    ctx.drawImage(assets[weapon.type], 0, 0, weapon.width, weapon.height);
-                    ctx.restore();
-                } else {
-                    ctx.drawImage(assets[weapon.type], weaponDrawX, weaponDrawY, weapon.width, weapon.height);
-                }
-            }
-        } else {
-            // 默认武器图标
-            const flash = Math.sin(player.attackTimer * 0.3) > 0;
-            if (flash) {
-                ctx.fillStyle = '#FFFF00';
-                ctx.fillRect(attackX - camera.x, attackY - camera.y, attackRange, player.height);
-            }
-        }
-        
-        ctx.restore();
-    }
+    if (!player.isAttacking || !player.currentWeapon) return;
+
+    const weapon = player.currentWeapon;
+    const duration = Math.max(1, weapon.swingDuration || 10);
+    const progress = Math.min(1, player.attackTimer / duration);
+    const alpha = Math.max(0, 1 - progress);
+
+    const direction = player.facingLeft ? -1 : 1;
+    const centerX = player.x + player.width / 2 - camera.x;
+    const centerY = player.y + player.height / 2 - camera.y;
+    const radius = player.width / 2 + weapon.range;
+
+    const startAngle = direction > 0 ? -0.85 : Math.PI - 0.85;
+    const endAngle = direction > 0 ? 0.85 : Math.PI + 0.85;
+
+    ctx.save();
+
+    // 扇形范围提示，透明度随挥砍结束而降低
+    ctx.globalAlpha = 0.12 + alpha * 0.22;
+    ctx.fillStyle = WEAPON_SLASH_COLORS[weapon.type] || '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(centerX, centerY);
+    ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+    ctx.closePath();
+    ctx.fill();
+
+    // 明亮的外沿弧线，制造挥砍残影
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = '#f4fdff';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    const sweepStart = startAngle + (endAngle - startAngle) * 0.08;
+    const sweepEnd = startAngle + (endAngle - startAngle) * (0.35 + progress * 0.65);
+    ctx.arc(centerX, centerY, radius - 2, sweepStart, sweepEnd);
+    ctx.stroke();
+
+    ctx.restore();
 }
 
-// 绘制boss死亡动画
-function drawBossDeath(ctx, boss, camera, assets, isBoss2 = false) {
-    // 死亡动画效果
+/**
+ * 绘制 Boss（包含血条、受击高亮和死亡闪烁）
+ */
+function drawBossEntity(ctx, boss, camera, assets) {
+    const isBoss2 = boss.kind === 'boss2';
+    const image = assets.loaded ? (isBoss2 ? assets.boss2 : assets.boss) : null;
+    const drawX = boss.x - camera.x;
+    const drawY = boss.y - camera.y;
+
+    ctx.save();
+
     if (boss.isDying) {
-        // 闪烁效果
-        const flash = Math.sin(boss.deathTimer * 0.5) > 0;
-        if (flash) {
-            if (assets.loaded && (isBoss2 ? assets.boss2 : assets.boss)) {
-                ctx.drawImage(
-                    isBoss2 ? assets.boss2 : assets.boss,
-                    boss.x - camera.x, 
-                    boss.y - camera.y, 
-                    boss.width, 
-                    boss.height
-                );
-            } else {
-                // 默认boss
-                ctx.fillStyle = isBoss2 ? '#FF6600' : '#FF00FF';
-                ctx.fillRect(boss.x - camera.x, boss.y - camera.y, boss.width, boss.height);
-            }
-        }
+        // 死亡动画：闪烁并逐渐淡出
+        const blink = Math.floor(boss.deathTimer / 4) % 2 === 0;
+        ctx.globalAlpha = blink ? 0.9 : 0.35;
+    }
+
+    if (image) {
+        ctx.drawImage(image, drawX, drawY, boss.width, boss.height);
     } else {
-        if (assets.loaded && (isBoss2 ? assets.boss2 : assets.boss)) {
-            ctx.drawImage(
-                isBoss2 ? assets.boss2 : assets.boss,
-                boss.x - camera.x, 
-                boss.y - camera.y, 
-                boss.width, 
-                boss.height
-            );
-        } else {
-            // 默认boss
-            ctx.fillStyle = isBoss2 ? '#FF6600' : '#FF00FF';
-            ctx.fillRect(boss.x - camera.x, boss.y - camera.y, boss.width, boss.height);
-        }
-        
-        // 绘制boss血量
-        ctx.fillStyle = '#FF0000';
-        ctx.font = '16px Arial';
-        ctx.textAlign = 'center';
-        ctx.fillText('HP: ' + boss.health, boss.x - camera.x + boss.width / 2, boss.y - camera.y - 10);
+        ctx.fillStyle = isBoss2 ? '#FF6600' : '#FF00FF';
+        ctx.fillRect(drawX, drawY, boss.width, boss.height);
     }
+
+    // 受击高亮
+    if (!boss.isDying && boss.hitFlash > 0 && image) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = Math.min(0.75, boss.hitFlash / 12);
+        ctx.drawImage(image, drawX, drawY, boss.width, boss.height);
+        ctx.restore();
+    }
+
+    ctx.restore();
+
+    if (boss.isDying) return;
+
+    // 血条
+    const barWidth = 64;
+    const barHeight = 6;
+    const barX = drawX + (boss.width - barWidth) / 2;
+    const barY = drawY - 14;
+    const healthRatio = Math.max(0, Math.min(1, boss.health / boss.maxHealth));
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
+    ctx.fillRect(barX - 1, barY - 1, barWidth + 2, barHeight + 2);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+    ctx.fillRect(barX, barY, barWidth, barHeight);
+    ctx.fillStyle = isBoss2 ? '#ff9f43' : '#ff4d4d';
+    ctx.fillRect(barX, barY, barWidth * healthRatio, barHeight);
 }
 
-// 更新boss死亡动画
-function updateBossDeath(boss, bossArray, index) {
-    if (boss.isDying) {
-        boss.deathTimer++;
-        // 死亡动画持续1秒（60帧）
-        if (boss.deathTimer >= 60) {
-            bossArray.splice(index, 1);
-        }
-        return true;
-    }
-    return false;
-}
-
-export { drawPlayerAttack, drawBossDeath, updateBossDeath };
+export { drawPlayerAttack, drawBossEntity };

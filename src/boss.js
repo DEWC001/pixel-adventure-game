@@ -1,329 +1,238 @@
-// boss模块
+// Boss / 敌人模块
 
-// 导入动画效果
-import { drawBossDeath, updateBossDeath } from './animations.js';
+import { drawBossEntity } from './animations.js';
+import { moveEntityWithPlatforms } from './physics.js';
+import { clamp, randomInt, rectsOverlap } from './utils.js';
 
-let bosses = []; // 存储所有boss1
-let boss2s = []; // 存储所有boss2
-let lastBossSpawnTime = 0; // 上次生成boss的时间
-const bossSpawnIntervalMin = 10000; // 最小生成间隔（10秒）
-const bossSpawnIntervalMax = 20000; // 最大生成间隔（20秒）
-let currentBossSpawnInterval = bossSpawnIntervalMin; // 当前生成间隔
-
-// 初始化Phaser Math（用于随机数生成）
-const Phaser = {
-    Math: {
-        Between: function(min, max) {
-            return Math.floor(Math.random() * (max - min + 1)) + min;
-        }
+// 敌人类型定义
+const BOSS_TYPES = {
+    boss1: {
+        name: '赤焰守卫',
+        health: 5,
+        speed: 2,
+        jumpPower: 12,
+        jumpIntervalMin: 100,
+        jumpIntervalMax: 180,
+        contactDamage: 2,
+        coinReward: 30,
+        potionDropChance: 0.5
+    },
+    boss2: {
+        name: '暗影巨像',
+        health: 7,
+        speed: 1.2,
+        jumpPower: 10,
+        jumpIntervalMin: 140,
+        jumpIntervalMax: 220,
+        contactDamage: 2,
+        coinReward: 50,
+        potionDropChance: 0.75
     }
 };
 
-// 检查是否可以生成boss
-function canSpawnBoss() {
-    const now = Date.now();
-    if (now - lastBossSpawnTime >= currentBossSpawnInterval) {
-        // 更新上次生成时间
-        lastBossSpawnTime = now;
-        // 随机生成下一次的间隔时间
-        currentBossSpawnInterval = Phaser.Math.Between(bossSpawnIntervalMin, bossSpawnIntervalMax);
-        return true;
+let bosses = []; // boss1
+let boss2s = []; // boss2
+
+const DEATH_ANIMATION_FRAMES = 60;
+
+/**
+ * 在指定平台上创建 Boss。
+ * @param {'boss1'|'boss2'} kind
+ * @param {{x:number,y:number,width:number,height:number}} platform
+ * @param {number} x 期望出生横坐标
+ * @param {object} config
+ * @returns {object|null}
+ */
+function createBoss(kind, platform, x, config) {
+    const def = BOSS_TYPES[kind];
+    if (!def || !platform) return null;
+
+    const width = 80;
+    const height = 80;
+    const minX = platform.x + 6;
+    const maxX = Math.max(minX, platform.x + platform.width - width - 6);
+
+    const boss = {
+        kind,
+        name: def.name,
+        x: clamp(x, minX, maxX),
+        y: platform.y - height,
+        width,
+        height,
+        velocityX: 0,
+        velocityY: 0,
+        onGround: true,
+        direction: 1,
+        facingLeft: false,
+        moveTimer: 0,
+        moveInterval: randomInt(80, 160),
+        jumpTimer: 0,
+        jumpInterval: randomInt(def.jumpIntervalMin, def.jumpIntervalMax),
+        health: def.health,
+        maxHealth: def.health,
+        isDying: false,
+        deathTimer: 0,
+        hitFlash: 0,
+        age: 0,
+        homePlatform: platform
+    };
+
+    if (kind === 'boss2') {
+        boss2s.push(boss);
+    } else {
+        bosses.push(boss);
     }
-    return false;
+
+    return boss;
 }
 
-// 生成boss1（随机生成在平台上，包括地面平台）
-function generateBoss(platforms, config) {
-    // 检查是否可以生成boss
-    if (!canSpawnBoss()) {
-        return;
-    }
-    
-    // 随机选择一个平台
-    if (platforms.length > 0) {
-        const platformIndex = Phaser.Math.Between(0, platforms.length - 1);
-        const platform = platforms[platformIndex];
-        
-        const newBoss = {
-            x: Phaser.Math.Between(platform.x + 50, platform.x + platform.width - 130), // 随机生成在平台上，留出边界
-            y: platform.y - 80, // 生成在平台上
-            width: 80,
-            height: 80,
-            velocityX: 0,
-            velocityY: 0,
-            onGround: true,
-            moveDirection: 1, // 1表示向右，-1表示向左
-            moveTimer: 0,
-            moveInterval: Phaser.Math.Between(120, 300), // 移动方向切换的帧数随机，延长时间
-            jumpTimer: 0,
-            jumpInterval: Phaser.Math.Between(120, 240), // 跳跃的帧数随机
-            spawnTime: Date.now(), // 生成时间，用于自动消失机制
-            health: 5, // boss1默认生命值为5
-            isDying: false, // 是否正在死亡
-            deathTimer: 0 // 死亡动画计时器
-        };
-        
-        bosses.push(newBoss);
-    }
-}
+function updateBossList(list, platforms, config, player) {
+    for (let i = list.length - 1; i >= 0; i--) {
+        const boss = list[i];
 
-// 生成boss2（随机生成在平台上）
-function generateBoss2(platforms, config) {
-    // 检查是否可以生成boss
-    if (!canSpawnBoss()) {
-        return;
-    }
-    
-    // 随机选择一个平台
-    if (platforms.length > 0) {
-        const platformIndex = Phaser.Math.Between(0, platforms.length - 1);
-        const platform = platforms[platformIndex];
-        
-        const newBoss2 = {
-            x: Phaser.Math.Between(platform.x + 50, platform.x + platform.width - 130), // 随机生成在平台上，留出边界
-            y: platform.y - 80, // 生成在平台上
-            width: 80,
-            height: 80,
-            velocityX: 0,
-            velocityY: 0,
-            onGround: true,
-            moveDirection: 1, // 1表示向右，-1表示向左
-            moveTimer: 0,
-            moveInterval: Phaser.Math.Between(120, 300), // 移动方向切换的帧数随机，延长时间
-            jumpTimer: 0,
-            jumpInterval: Phaser.Math.Between(120, 240), // 跳跃的帧数随机
-            spawnTime: Date.now(), // 生成时间，用于自动消失机制
-            health: 7, // boss2默认生命值为7
-            isDying: false, // 是否正在死亡
-            deathTimer: 0 // 死亡动画计时器
-        };
-        
-        boss2s.push(newBoss2);
-    }
-}
-
-// 更新boss
-function updateBoss(platforms, config) {
-    // 遍历所有boss1
-    for (let i = bosses.length - 1; i >= 0; i--) {
-        const boss = bosses[i];
-        
-        // 检查是否正在死亡
-        if (updateBossDeath(boss, bosses, i)) {
+        // 死亡动画
+        if (boss.isDying) {
+            boss.deathTimer++;
+            if (boss.deathTimer >= DEATH_ANIMATION_FRAMES) {
+                list.splice(i, 1);
+            }
             continue;
         }
-        
-        // 检查是否超过60秒，自动消失
-        if (Date.now() - boss.spawnTime > 60000) { // 60秒
-            bosses.splice(i, 1);
+
+        boss.age++;
+        if (boss.hitFlash > 0) boss.hitFlash--;
+
+        // 玩家已经远远爬到上方，回收落在下方的敌人，给新敌人腾出名额
+        if (boss.y > player.y + 900 || boss.y > config.gameWorldHeight + 200 || !boss.homePlatform) {
+            list.splice(i, 1);
             continue;
         }
-        
-        // 随机左右移动
-        boss.moveTimer++;
-        if (boss.moveTimer >= boss.moveInterval) {
-            boss.moveDirection *= -1;
-            boss.moveTimer = 0;
-            boss.moveInterval = Phaser.Math.Between(120, 300); // 每次切换方向时随机生成新的移动间隔，延长时间
+
+        const def = BOSS_TYPES[boss.kind];
+        const platform = boss.homePlatform;
+        const minX = platform.x + 6;
+        const maxX = Math.max(minX, platform.x + platform.width - boss.width - 6);
+
+        // 玩家站在同一块平台上时，Boss 会转身追向玩家
+        const playerOnSamePlatform =
+            Math.abs((player.y + player.height) - platform.y) < 12 &&
+            player.x + player.width > platform.x &&
+            player.x < platform.x + platform.width;
+
+        if (playerOnSamePlatform) {
+            const dx = (player.x + player.width / 2) - (boss.x + boss.width / 2);
+            if (Math.abs(dx) > 8) {
+                boss.direction = dx > 0 ? 1 : -1;
+            }
+            boss.facingLeft = boss.direction < 0;
+        } else {
+            boss.moveTimer++;
+            if (boss.moveTimer >= boss.moveInterval) {
+                boss.direction *= -1;
+                boss.moveTimer = 0;
+                boss.moveInterval = randomInt(80, 160);
+            }
+            boss.facingLeft = boss.direction < 0;
         }
-        boss.velocityX = boss.moveDirection * 2; // 移动速度为2，降低速度
-        
-        // 跳跃
-        boss.jumpTimer++;
-        if (boss.jumpTimer >= boss.jumpInterval && boss.onGround) {
-            boss.velocityY = -20; // 最大跳跃高度为20
-            boss.onGround = false;
-            boss.jumpTimer = 0;
+
+        // 始终限制在出生平台范围内，不会自己走下平台摔死
+        if (boss.x <= minX) {
+            boss.x = minX;
+            boss.direction = 1;
+        } else if (boss.x >= maxX) {
+            boss.x = maxX;
+            boss.direction = -1;
         }
-        
-        // 重力
-        boss.velocityY += config.gravity;
-        
-        // 移动boss
-        boss.x += boss.velocityX;
-        boss.y += boss.velocityY;
-        
-        // 碰撞检测 - 平台
-        boss.onGround = false;
-        for (const platform of platforms) {
-            if (checkCollision(boss, platform)) {
-                // 从上方碰撞
-                if (boss.velocityY > 0) {
-                    boss.y = platform.y - boss.height;
-                    boss.velocityY = 0;
-                    boss.onGround = true;
-                }
-                // 从下方碰撞
-                else if (boss.velocityY < 0) {
-                    boss.y = platform.y + platform.height;
-                    boss.velocityY = 0;
-                }
-                // 左右碰撞
-                else if (boss.velocityX !== 0) {
-                    if (boss.x < platform.x) {
-                        boss.x = platform.x - boss.width;
-                        boss.moveDirection *= -1;
-                    } else {
-                        boss.x = platform.x + platform.width;
-                        boss.moveDirection *= -1;
-                    }
-                }
+
+        boss.velocityX = boss.direction * def.speed;
+
+        // 周期性跳跃
+        if (boss.onGround) {
+            boss.jumpTimer++;
+            if (boss.jumpTimer >= boss.jumpInterval) {
+                boss.velocityY = -def.jumpPower;
+                boss.onGround = false;
+                boss.jumpTimer = 0;
+                boss.jumpInterval = randomInt(def.jumpIntervalMin, def.jumpIntervalMax);
             }
         }
-        
-        // 边界检测
-        if (boss.x < 0) {
-            boss.x = 0;
-            boss.moveDirection *= -1;
-        }
-        if (boss.x > 2000 - boss.width) {
-            boss.x = 2000 - boss.width;
-            boss.moveDirection *= -1;
+
+        boss.onGround = moveEntityWithPlatforms(boss, platforms, {
+            gravity: config.gravity,
+            worldWidth: config.gameWorldWidth
+        });
+
+        // 物理移动后再次兜底限制在平台内
+        if (boss.x < minX) {
+            boss.x = minX;
+            boss.direction = 1;
+            boss.velocityX = 0;
+        } else if (boss.x > maxX) {
+            boss.x = maxX;
+            boss.direction = -1;
+            boss.velocityX = 0;
         }
     }
 }
 
-// 更新boss2（移动速度大幅减缓）
-function updateBoss2(platforms, config) {
-    // 遍历所有boss2
-    for (let i = boss2s.length - 1; i >= 0; i--) {
-        const boss2 = boss2s[i];
-        
-        // 检查是否正在死亡
-        if (updateBossDeath(boss2, boss2s, i)) {
-            continue;
-        }
-        
-        // 检查是否超过60秒，自动消失
-        if (Date.now() - boss2.spawnTime > 60000) { // 60秒
-            boss2s.splice(i, 1);
-            continue;
-        }
-        
-        // 随机左右移动
-        boss2.moveTimer++;
-        if (boss2.moveTimer >= boss2.moveInterval) {
-            boss2.moveDirection *= -1;
-            boss2.moveTimer = 0;
-            boss2.moveInterval = Phaser.Math.Between(120, 300); // 每次切换方向时随机生成新的移动间隔，延长时间
-        }
-        boss2.velocityX = boss2.moveDirection * 1; // 移动速度为1，大幅减缓
-        
-        // 跳跃
-        boss2.jumpTimer++;
-        if (boss2.jumpTimer >= boss2.jumpInterval && boss2.onGround) {
-            boss2.velocityY = -15; // 最大跳跃高度为15，略低于boss1
-            boss2.onGround = false;
-            boss2.jumpTimer = 0;
-        }
-        
-        // 重力
-        boss2.velocityY += config.gravity;
-        
-        // 移动boss2
-        boss2.x += boss2.velocityX;
-        boss2.y += boss2.velocityY;
-        
-        // 碰撞检测 - 平台
-        boss2.onGround = false;
-        for (const platform of platforms) {
-            if (checkCollision(boss2, platform)) {
-                // 从上方碰撞
-                if (boss2.velocityY > 0) {
-                    boss2.y = platform.y - boss2.height;
-                    boss2.velocityY = 0;
-                    boss2.onGround = true;
-                }
-                // 从下方碰撞
-                else if (boss2.velocityY < 0) {
-                    boss2.y = platform.y + platform.height;
-                    boss2.velocityY = 0;
-                }
-                // 左右碰撞
-                else if (boss2.velocityX !== 0) {
-                    if (boss2.x < platform.x) {
-                        boss2.x = platform.x - boss2.width;
-                        boss2.moveDirection *= -1;
-                    } else {
-                        boss2.x = platform.x + platform.width;
-                        boss2.moveDirection *= -1;
-                    }
-                }
-            }
-        }
-        
-        // 边界检测
-        if (boss2.x < 0) {
-            boss2.x = 0;
-            boss2.moveDirection *= -1;
-        }
-        if (boss2.x > 2000 - boss2.width) {
-            boss2.x = 2000 - boss2.width;
-            boss2.moveDirection *= -1;
-        }
-    }
+function updateBosses(platforms, config, player) {
+    updateBossList(bosses, platforms, config, player);
+    updateBossList(boss2s, platforms, config, player);
 }
 
-// 绘制boss
 function drawBoss(ctx, camera, assets) {
-    // 绘制所有boss1
     for (const boss of bosses) {
-        // 绘制boss触碰范围
-        ctx.save();
-        ctx.globalAlpha = 0.2;
-        ctx.fillStyle = '#FF0000';
-        ctx.fillRect(boss.x - camera.x, boss.y - camera.y, boss.width, boss.height);
-        ctx.restore();
-        
-        drawBossDeath(ctx, boss, camera, assets, false);
+        drawBossEntity(ctx, boss, camera, assets);
     }
-    
-    // 绘制所有boss2
     for (const boss2 of boss2s) {
-        // 绘制boss触碰范围
-        ctx.save();
-        ctx.globalAlpha = 0.2;
-        ctx.fillStyle = '#FF6600';
-        ctx.fillRect(boss2.x - camera.x, boss2.y - camera.y, boss2.width, boss2.height);
-        ctx.restore();
-        
-        drawBossDeath(ctx, boss2, camera, assets, true);
+        drawBossEntity(ctx, boss2, camera, assets);
     }
 }
 
-// 检测boss碰撞
-function checkBossCollision(player, isInvincible) {
-    let collided = false;
-    
-    // 检测所有boss1的碰撞
-    for (const boss of bosses) {
-        if (checkCollision(player, boss) && !isInvincible) {
-            collided = true;
+/**
+ * 检测玩家与存活 Boss 的碰撞。
+ * @returns {object|null} 碰撞到的 Boss
+ */
+function checkBossCollision(player) {
+    const all = bosses.concat(boss2s);
+    for (const boss of all) {
+        if (boss.isDying) continue;
+        if (rectsOverlap(player, boss)) {
+            return boss;
         }
     }
-    
-    // 检测所有boss2的碰撞
-    for (const boss2 of boss2s) {
-        if (checkCollision(player, boss2) && !isInvincible) {
-            collided = true;
-        }
+    return null;
+}
+
+function getAllBosses() {
+    return bosses.concat(boss2s);
+}
+
+function countAliveBosses() {
+    let count = 0;
+    for (const boss of bosses) {
+        if (!boss.isDying) count++;
     }
-    
-    return collided;
+    for (const boss of boss2s) {
+        if (!boss.isDying) count++;
+    }
+    return count;
 }
 
-// 碰撞检测
-function checkCollision(rect1, rect2) {
-    return rect1.x < rect2.x + rect2.width &&
-           rect1.x + rect1.width > rect2.x &&
-           rect1.y < rect2.y + rect2.height &&
-           rect1.y + rect1.height > rect2.y;
-}
-
-// 清空boss
 function clearBoss() {
     bosses = [];
     boss2s = [];
 }
 
-export { bosses, boss2s, generateBoss, generateBoss2, updateBoss, updateBoss2, drawBoss, checkBossCollision, clearBoss };
+export {
+    BOSS_TYPES,
+    bosses,
+    boss2s,
+    createBoss,
+    updateBosses,
+    drawBoss,
+    checkBossCollision,
+    getAllBosses,
+    countAliveBosses,
+    clearBoss
+};

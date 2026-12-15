@@ -2,39 +2,47 @@
 
 // 导入绘制函数
 import { drawBomb } from './drawables.js';
+import { clamp, rectsOverlap } from './utils.js';
 
 // 炸弹数组
 let bombs = [];
 
 // 最大同时存在的炸弹数量
-const MAX_BOMBS = 5;
+const MAX_BOMBS = 4;
 
-// 生成炸弹
-function generateBomb(canvasWidth, canvasHeight) {
-    // 确保不超过最大炸弹数量
-    if (bombs.length < MAX_BOMBS) {
-        // 从窗口顶部随机位置生成炸弹
-        const bombX = Math.random() * (canvasWidth - 32); // 32是炸弹的宽度
-        
-        bombs.push({
-            x: bombX,
-            y: -32, // 从窗口顶部上方开始
-            width: 32,
-            height: 32,
-            velocityY: 5 // 下落速度，调整为合理值
-        });
-    }
+/**
+ * 在当前视口上方生成一个炸弹。
+ * 生成位置围绕玩家，避免把炸弹浪费在玩家永远看不到的世界另一头。
+ *
+ * @param {number} worldWidth 游戏世界宽度
+ * @param {number} nearX 炸弹落点参考位置（通常是玩家横坐标）
+ * @param {number} spawnY 炸弹出生高度（通常是相机顶部上方）
+ * @returns {boolean} 是否成功生成
+ */
+function generateFallingBomb(worldWidth, nearX = worldWidth / 2, spawnY = -32) {
+    if (bombs.length >= MAX_BOMBS) return false;
+
+    const spread = 320;
+    const rawX = nearX + (Math.random() * 2 - 1) * spread - 16;
+    const bombX = clamp(rawX, 0, Math.max(0, worldWidth - 32));
+
+    bombs.push({
+        x: bombX,
+        y: spawnY,
+        width: 32,
+        height: 32,
+        velocityY: 4.5
+    });
+    return true;
 }
 
-// 更新炸弹
-function updateBombs(canvasHeight) {
-    // 更新炸弹位置
+// 更新炸弹，cullY 以下的炸弹会被回收（由游戏按当前视口传入）
+function updateBombs(cullY = Infinity) {
     for (let i = bombs.length - 1; i >= 0; i--) {
         const bomb = bombs[i];
         bomb.y += bomb.velocityY;
-        
-        // 移除超出屏幕的炸弹
-        if (bomb.y > canvasHeight) {
+
+        if (bomb.y > cullY) {
             bombs.splice(i, 1);
         }
     }
@@ -52,17 +60,17 @@ function drawBombs(ctx, camera, assets) {
     }
 }
 
-// 检查炸弹碰撞
+/**
+ * 检测炸弹碰撞；命中后移除该炸弹（相当于引爆）。
+ * @returns {object|null} 命中的炸弹，没有命中返回 null
+ */
 function checkBombCollision(player) {
-    for (const bomb of bombs) {
-        if (player.x < bomb.x + bomb.width &&
-            player.x + player.width > bomb.x &&
-            player.y < bomb.y + bomb.height &&
-            player.y + player.height > bomb.y) {
-            return true;
+    for (let i = bombs.length - 1; i >= 0; i--) {
+        if (rectsOverlap(player, bombs[i])) {
+            return bombs.splice(i, 1)[0];
         }
     }
-    return false;
+    return null;
 }
 
 // 清空炸弹
@@ -70,4 +78,4 @@ function clearBombs() {
     bombs = [];
 }
 
-export { bombs, generateBomb as generateFallingBomb, updateBombs, drawBombs, checkBombCollision, clearBombs };
+export { bombs, generateFallingBomb, updateBombs, drawBombs, checkBombCollision, clearBombs };

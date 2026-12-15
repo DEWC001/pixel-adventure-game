@@ -7,29 +7,44 @@ const weaponTypes = {
         damage: 1,
         range: 40,
         image: 'Fist.png',
-        durability: Infinity // 耐久无限
+        durability: Infinity, // 耐久无限
+        cooldown: 20, // 两次攻击之间的最短帧数
+        swingDuration: 10 // 攻击动画持续帧数
     },
     knife: {
         name: '小刀',
         damage: 2,
         range: 60,
         image: 'Small knife.png',
-        durability: 10
+        durability: 10,
+        cooldown: 18,
+        swingDuration: 9
     },
     greatsword: {
         name: '大刀',
         damage: 4,
         range: 80,
         image: 'Greatsword.png',
-        durability: 20
+        durability: 20,
+        cooldown: 30,
+        swingDuration: 15
     },
     spear: {
         name: '长枪',
         damage: 3,
         range: 100,
         image: 'Spear.png',
-        durability: 30
+        durability: 30,
+        cooldown: 24,
+        swingDuration: 11
     }
+};
+
+// 商城武器售价（与 UI / 购买逻辑共用，避免两边数值不一致）
+const weaponPrices = {
+    knife: 200,
+    greatsword: 400,
+    spear: 800
 };
 
 // 武器工厂函数
@@ -42,6 +57,8 @@ function createWeapon(type) {
             damage: weaponData.damage,
             range: weaponData.range,
             durability: weaponData.durability,
+            cooldown: weaponData.cooldown,
+            swingDuration: weaponData.swingDuration,
             width: 32,
             height: 32
         };
@@ -52,8 +69,10 @@ function createWeapon(type) {
         type: 'fist',
         name: fistData.name,
         damage: fistData.damage,
-        range: 20, // 使用游戏中的实际攻击范围
+        range: fistData.range,
         durability: fistData.durability,
+        cooldown: fistData.cooldown,
+        swingDuration: fistData.swingDuration,
         width: 32,
         height: 32
     };
@@ -76,7 +95,9 @@ function generateWeapon(x, y, type) {
             range: weaponData.range,
             name: weaponData.name,
             image: weaponData.image,
-            durability: weaponData.durability
+            durability: weaponData.durability,
+            cooldown: weaponData.cooldown,
+            swingDuration: weaponData.swingDuration
         };
         weapons.push(weapon);
         return weapon;
@@ -135,4 +156,4 @@ function clearWeapons() {
     weapons = [];
 }
 
-export { weaponTypes, weapons, generateWeapon, generateRandomWeapon, updateWeapons, drawWeapons, checkWeaponCollision, clearWeapons, createWeapon };
+export { weaponTypes, weaponPrices, weapons, generateWeapon, generateRandomWeapon, updateWeapons, drawWeapons, checkWeaponCollision, clearWeapons, createWeapon };

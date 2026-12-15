@@ -17,11 +17,14 @@ export const config = {
     
     // 平台相关参数
     platformHeight: 20, // 平台高度
-    platformWidthMin: 50, // 平台最小宽度
-    platformWidthMax: 500, // 平台最大宽度
-    platformSpacingMin: 100, // 平台最小间距
-    platformSpacingMax: 200, // 平台最大间距
-    firstPlatformMaxHeight: 100, // 第一个平台的最大高度
+    platformWidthMin: 80, // 平台最小宽度
+    platformWidthMax: 280, // 平台最大宽度
+    platformSpacingMin: 80, // 平台最小层间距
+    platformSpacingMax: 150, // 平台最大层间距（保证二段跳可以到达）
+    platformGapMin: 70, // 同一层平台之间的最小间距
+    platformGapMax: 150, // 同一层平台之间的最大间距
+    platformMargin: 50, // 平台距世界左右边界的距离
+    firstPlatformMaxHeight: 100, // 第一个平台距地面的最大高度
     
     // 金币相关参数
     coinCount: 12, // 金币数量
@@ -61,7 +64,6 @@ export const initialGameState = {
     invincibleTimer: 0, // 无敌时间计时器
     isHurt: false, // 玩家是否受到伤害
     hurtTimer: 0, // 伤害效果持续时间计时器
-    isPaused: false, // 游戏是否暂停
     diamondsCollected: 0 // 已收集钻石数量
 };
 

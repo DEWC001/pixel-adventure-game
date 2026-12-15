@@ -1,7 +1,16 @@
 // 药水系统模块
 
+import { moveEntityWithPlatforms } from './physics.js';
+import { rectsOverlap } from './utils.js';
+
 // 药水列表
 let potions = [];
+
+// 商城恢复药水价格（与 UI 共用）
+const POTION_PRICE = 100;
+
+const POTION_LIFETIME = 1800; // 30 秒（60 帧/秒）
+const POTION_HEALING = 3;
 
 /**
  * 生成恢复药水
@@ -15,17 +24,40 @@ export function generateHealingPotion(x, y) {
         width: 32,
         height: 32,
         type: 'healing',
-        healingAmount: 3 // 恢复3点生命值
+        healingAmount: POTION_HEALING,
+        velocityX: 0,
+        velocityY: 0,
+        onGround: false,
+        life: POTION_LIFETIME,
+        maxLife: POTION_LIFETIME
     };
     potions.push(potion);
     return potion;
 }
 
 /**
- * 更新药水
+ * 更新药水：下落到平台并停留，过期后消失。
  */
-export function updatePotions() {
-    // 这里可以添加药水的动画或其他逻辑
+export function updatePotions(platforms = [], config = null) {
+    const gravity = config?.gravity ?? 0.8;
+    const worldWidth = config?.gameWorldWidth ?? Infinity;
+    const worldHeight = config?.gameWorldHeight ?? Infinity;
+
+    for (let i = potions.length - 1; i >= 0; i--) {
+        const potion = potions[i];
+        potion.life--;
+
+        if (potion.life <= 0) {
+            potions.splice(i, 1);
+            continue;
+        }
+
+        potion.onGround = moveEntityWithPlatforms(potion, platforms, { gravity, worldWidth });
+
+        if (potion.y > worldHeight + 100) {
+            potions.splice(i, 1);
+        }
+    }
 }
 
 /**
@@ -36,12 +68,24 @@ export function updatePotions() {
  */
 export function drawPotions(ctx, camera, assets) {
     for (const potion of potions) {
+        // 快过期时闪烁提醒
+        if (potion.life < 300 && Math.floor(potion.life / 8) % 2 === 0) {
+            continue;
+        }
+
+        const bob = Math.sin(potion.life * 0.12) * 2;
         if (assets.loaded && assets.healingPotion) {
-            ctx.drawImage(assets.healingPotion, potion.x - camera.x, potion.y - camera.y, potion.width, potion.height);
+            ctx.drawImage(
+                assets.healingPotion,
+                potion.x - camera.x,
+                potion.y - camera.y + bob,
+                potion.width,
+                potion.height
+            );
         } else {
             // 默认药水绘制
             ctx.fillStyle = '#00FF00';
-            ctx.fillRect(potion.x - camera.x, potion.y - camera.y, potion.width, potion.height);
+            ctx.fillRect(potion.x - camera.x, potion.y - camera.y + bob, potion.width, potion.height);
         }
     }
 }
@@ -54,26 +98,12 @@ export function drawPotions(ctx, camera, assets) {
 export function checkPotionCollision(player) {
     for (let i = potions.length - 1; i >= 0; i--) {
         const potion = potions[i];
-        if (checkCollision(player, potion)) {
+        if (rectsOverlap(player, potion)) {
             // 移除药水
-            potions.splice(i, 1);
-            return potion;
+            return potions.splice(i, 1)[0];
         }
     }
     return null;
-}
-
-/**
- * 碰撞检测
- * @param {Object} rect1 - 第一个矩形
- * @param {Object} rect2 - 第二个矩形
- * @returns {boolean} - 是否碰撞
- */
-function checkCollision(rect1, rect2) {
-    return rect1.x < rect2.x + rect2.width &&
-           rect1.x + rect1.width > rect2.x &&
-           rect1.y < rect2.y + rect2.height &&
-           rect1.y + rect1.height > rect2.y;
 }
 
 /**
@@ -83,4 +113,4 @@ export function clearPotions() {
     potions = [];
 }
 
-export { potions };
+export { potions, POTION_PRICE, POTION_HEALING };
