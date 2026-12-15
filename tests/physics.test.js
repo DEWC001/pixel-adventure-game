@@ -167,3 +167,65 @@ test('单向平台：从上方落下仍被接住，且落地后能站稳', () =>
     assert.equal(body.onGround, true);
     assert.equal(body.y + body.h, 6 * 16);
 });
+
+test('竖向移动平台：上升与下降全程都站着，不会掉下去（回归：下降半周期必掉）', () => {
+    const map = createTilemap(40, 24);
+    const mover = { x: 100, y: 150, w: 48, h: 6, dx: 0, dy: 0, originX: 100, originY: 150, ax: 0, ay: -48, period: 160, t: 0, px: 100, py: 150 };
+    const body = createBody(112, 120, 10, 24);
+    let landed = false;
+    let riding = 0;
+    let lostAfterLand = 0;
+    let sawDescend = false;
+    for (let i = 0; i < 330; i++) {
+        mover.t++;
+        const phase = Math.sin((mover.t / mover.period) * Math.PI * 2);
+        const ny = mover.originY + mover.ay * phase;
+        mover.dy = ny - mover.y;
+        mover.x = mover.originX;
+        mover.y = ny;
+        if (mover.dy > 0.5) sawDescend = true;
+        body.vy = Math.min(body.vy + 0.34, 5.2);
+        moveBody(body, map, [mover]);
+        if (body.groundMover === mover) {
+            landed = true;
+            riding++;
+            assert.ok(Math.abs(body.y + body.h - mover.y) < 1e-6, '脚底应贴住平台顶面');
+        } else if (landed) {
+            lostAfterLand++;
+        }
+    }
+    assert.ok(sawDescend, '应经历平台下降阶段');
+    assert.ok(landed, '应先落到平台上');
+    assert.equal(lostAfterLand, 0, `落上后不应脱离平台，实际脱离 ${lostAfterLand} 帧`);
+    assert.ok(riding > 280, `应在平台上停留绝大部分时间，实际 ${riding} 帧`);
+});
+
+test('移动平台：平台正在下降时从上方落下仍能接住', () => {
+    const map = createTilemap(40, 24);
+    const mover = { x: 100, y: 150, w: 48, h: 6, dx: 0, dy: 0, originX: 100, originY: 150, ax: 0, ay: -48, period: 160, t: 40, px: 100, py: 150 };
+    // 让平台先按 40 帧推进到下降段
+    for (let i = 0; i <= 40; i++) {
+        mover.t++;
+        const phase = Math.sin((mover.t / mover.period) * Math.PI * 2);
+        const ny = mover.originY + mover.ay * phase;
+        mover.dy = ny - mover.y;
+        mover.y = ny;
+    }
+    assert.ok(mover.dy > 0.5, '平台应处于下降段');
+    const body = createBody(112, mover.y - 24 - 12, 10, 24);
+    let landFrame = -1;
+    let lost = 0;
+    for (let i = 0; i < 80; i++) {
+        mover.t++;
+        const phase = Math.sin((mover.t / mover.period) * Math.PI * 2);
+        const ny = mover.originY + mover.ay * phase;
+        mover.dy = ny - mover.y;
+        mover.y = ny;
+        body.vy = Math.min(body.vy + 0.34, 5.2);
+        moveBody(body, map, [mover]);
+        if (body.groundMover === mover && landFrame < 0) landFrame = i;
+        else if (landFrame >= 0 && body.groundMover !== mover) lost++;
+    }
+    assert.ok(landFrame >= 0 && landFrame < 20, `应在 20 帧内落到下降中的平台，实际第 ${landFrame} 帧`);
+    assert.equal(lost, 0, '落到下降中的平台后不应再脱离');
+});

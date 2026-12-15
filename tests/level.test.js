@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LEVELS, validateAllLevels, getLevelIndex } from '../src/data/levels/index.js';
+import { LEVELS, validateAllLevels, getLevelIndex, getLevelById } from '../src/data/levels/index.js';
 import { parseLevel } from '../src/data/levels/parse.js';
 import { createLevelBuilder, validateLevel } from '../src/data/levels/builder.js';
 import { createLevelRuntime } from '../src/game/level.js';
@@ -212,4 +212,36 @@ test('落在弹簧上会弹起并记录动画（回归：场景回调在弹簧�
     assert.ok(bounced, '应获得向上弹射速度');
     assert.ok(L.springAnim, '应记录弹簧动画位置');
     assert.equal(L.springAnim.tx, 109);
+});
+
+test('关卡内真实竖向移动平台（1-2 电梯）：站上去 200 帧不脱落', () => {
+    const def12 = getLevelById('1-2');
+    const input = createInput(null);
+    const L = createLevelRuntime(def12, {});
+    for (let i = 0; i < 5; i++) { L.update(input); input.tick(); }
+    const mover = L.movers[0];
+    const b = L.player.body;
+    b.x = mover.x + 12;
+    b.y = mover.y - 24 - 4;
+    b.px = b.x;
+    b.py = b.y;
+    b.vx = 0;
+    b.vy = 0;
+    b.onGround = false;
+    let landed = false;
+    let riding = 0;
+    let lost = 0;
+    for (let i = 0; i < 200; i++) {
+        L.update(input);
+        input.tick();
+        if (L.player.body.groundMover === mover) {
+            landed = true;
+            riding++;
+        } else if (landed) {
+            lost++;
+        }
+    }
+    assert.ok(landed, '应落到电梯上');
+    assert.equal(lost, 0, `电梯上不应脱离，实际脱离 ${lost} 帧`);
+    assert.ok(riding > 180, `应在电梯上停留绝大部分时间，实际 ${riding} 帧`);
 });

@@ -46,6 +46,10 @@ export function moveBody(body, map, movers = []) {
     if (body.dropTimer > 0) body.dropTimer--;
 
     // 站在移动平台上时被平台带着走
+    // startBottom 必须是"跟随平台移动之前"的脚底位置：
+    // 这样对正在下降的平台（dy > 0），骑乘者 startBottom 恰好等于平台上一帧顶面，
+    // 落脚判定不会被这段 dy 顶掉；对新落下的人则等于本帧起始时的脚底。
+    const startBottom = body.py + body.h;
     const mover = body.groundMover;
     if (mover) {
         body.x += mover.dx || 0;
@@ -107,12 +111,14 @@ export function moveBody(body, map, movers = []) {
                 body.vy = 0;
                 onGround = true;
             } else if (movers.length > 0) {
-                // 移动平台：同样只能从上方落上去
+                // 移动平台：同样只能从上方落上去。
+                // 判定用本帧起始脚底 startBottom 对平台上一帧顶面 oldTop，
+                // 而不是子步里的 prevBottom（骑乘时它已经被平台位移带走了）。
                 for (const m of movers) {
                     if (body.x + body.w <= m.x + 0.01 || body.x >= m.x + m.w - 0.01) continue;
                     const top = m.y;
                     const oldTop = top - (m.dy || 0);
-                    if (prevBottom <= oldTop + 0.01 && nextBottom >= top) {
+                    if (startBottom <= oldTop + 0.01 && nextBottom >= top) {
                         body.y = top - body.h;
                         body.vy = 0;
                         onGround = true;
