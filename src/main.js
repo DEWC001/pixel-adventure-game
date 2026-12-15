@@ -1,0 +1,302 @@
+// 入口：搭建画布、图集、背景、音频、场景栈与主循环
+import { VIEW_W, VIEW_H } from './core/constants.js';
+import { createLoop } from './core/loop.js';
+import { createInput } from './core/input.js';
+import { createSceneManager } from './core/scene.js';
+import { loadProgress, saveProgress } from './game/progress.js';
+import { createAudio } from './engine/audio.js';
+import { buildAtlas } from './render/atlas.js';
+import { buildBackground } from './render/background.js';
+import { PLAYER_SHEET } from './data/sprites/player.js';
+import { ENEMY_SPRITES } from './data/sprites/enemies.js';
+import { ITEM_SPRITES } from './data/sprites/items.js';
+import { TILE_SPRITES, DECOR_SPRITES } from './data/sprites/tiles.js';
+import { WEAPON_SPRITES } from './data/sprites/weapons.js';
+import { THEMES, THEME_ORDER } from './data/themes.js';
+import { createTitleScene } from './scenes/title.js';
+import { applyCheat } from './game/cheats.js';
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const world = document.createElement('canvas');
+world.width = VIEW_W;
+world.height = VIEW_H;
+const wctx = world.getContext('2d');
+
+const debug = new URLSearchParams(window.location.search).has('debug');
+
+function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    const s = Math.max(1, Math.floor(Math.min((window.innerWidth * 0.97) / VIEW_W, (window.innerHeight * 0.97) / VIEW_H)));
+    canvas.style.width = `${VIEW_W * s}px`;
+    canvas.style.height = `${VIEW_H * s}px`;
+    canvas.width = Math.round(VIEW_W * s * dpr);
+    canvas.height = Math.round(VIEW_H * s * dpr);
+}
+
+window.addEventListener('resize', resize);
+resize();
+
+const progress = loadProgress(window.localStorage);
+const audio = createAudio();
+audio.setSettings(progress.settings);
+const input = createInput(window);
+const pointer = { x: 0, y: 0, clicked: false, down: false };
+
+function playerFrames() {
+    const frames = {};
+    for (const [name, rows] of Object.entries(PLAYER_SHEET.frames)) {
+        frames[name] = { w: PLAYER_SHEET.w, h: PLAYER_SHEET.h, rows };
+    }
+    return frames;
+}
+
+const sheets = {
+    player: buildAtlas(playerFrames()),
+    enemies: Object.fromEntries(Object.entries(ENEMY_SPRITES).map(([id, s]) => [id, { ...buildAtlas(Object.fromEntries(Object.entries(s.frames).map(([k, rows]) => [k, { w: s.w, h: s.h, rows }]))), w: s.w, h: s.h }])),
+    items: buildAtlas(ITEM_SPRITES.frames),
+    tiles: Object.fromEntries(THEME_ORDER.map(id => [id, buildAtlas(TILE_SPRITES.frames, THEMES[id].remap)])),
+    decor: Object.fromEntries(THEME_ORDER.map(id => [id, buildAtlas(DECOR_SPRITES.frames, THEMES[id].remap)])),
+    weapons: Object.fromEntries(Object.entries(WEAPON_SPRITES).map(([id, s]) => [id, { ...buildAtlas({ [id]: { w: s.w, h: s.h, rows: s.rows } }), pivot: s.pivot }]))
+};
+const backgrounds = Object.fromEntries(THEME_ORDER.map((id, i) => [id, buildBackground(THEMES[id], i * 17 + 3)]));
+
+const scenes = createSceneManager();
+const g = {
+    W: VIEW_W,
+    H: VIEW_H,
+    world: wctx,
+    ui: ctx,
+    sheets,
+    backgrounds,
+    pointer,
+    input,
+    progress,
+    audio,
+    scenes,
+    save: () => saveProgress(progress, window.localStorage),
+    alpha: 0,
+    debug,
+    debugHitboxes: debug && new URLSearchParams(window.location.search).has('boxes'),
+    time: 0
+};
+
+canvas.addEventListener('mousemove', (event) => {
+    const rect = canvas.getBoundingClientRect();
+    pointer.x = ((event.clientX - rect.left) * VIEW_W) / rect.width;
+    pointer.y = ((event.clientY - rect.top) * VIEW_H) / rect.height;
+});
+canvas.addEventListener('mousedown', (event) => {
+    if (event.button !== 0) return;
+    const rect = canvas.getBoundingClientRect();
+    pointer.x = ((event.clientX - rect.left) * VIEW_W) / rect.width;
+    pointer.y = ((event.clientY - rect.top) * VIEW_H) / rect.height;
+    pointer.down = true;
+    pointer.clicked = true;
+    audio.init();
+});
+window.addEventListener('mouseup', () => {
+    pointer.down = false;
+});
+window.addEventListener('keydown', (event) => {
+    audio.init();
+    const top = scenes.top;
+    if (top && top.onKeyDown) top.onKeyDown(event);
+});
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) input.clear();
+});
+
+scenes.push(createTitleScene(g));
+
+const loop = createLoop();
+
+function update() {
+    g.time++;
+    scenes.update(g);
+    input.tick();
+    pointer.clicked = false;
+}
+
+function render(alpha) {
+    g.alpha = alpha;
+    wctx.setTransform(1, 0, 0, 1, 0, 0);
+    wctx.imageSmoothingEnabled = false;
+    scenes.drawWorld(g);
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(world, 0, 0, canvas.width, canvas.height);
+    ctx.setTransform(canvas.width / VIEW_W, 0, 0, canvas.height / VIEW_H, 0, 0);
+    scenes.drawUI(g);
+}
+
+let errorCount = 0;
+function frame(now) {
+    try {
+        loop.frame(now, update, render);
+    } catch (error) {
+        errorCount++;
+        if (errorCount <= 5) console.error('帧更新出错（已跳过该帧）', error);
+        else if (errorCount === 6) console.error('同局帧错误超过 5 次，后续不再重复打印');
+    }
+    requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// 供调试接口与自动化脚本使用的工厂
+const internals = { createLevelScene: null, createCampScene: null, LEVELS: null };
+import('./scenes/level.js')
+    .then(m => {
+        internals.createLevelScene = m.createLevelScene;
+        return import('./scenes/camp.js');
+    })
+    .then(c => {
+        internals.createCampScene = c.createCampScene;
+        return import('./data/levels/index.js');
+    })
+    .then(l => {
+        internals.LEVELS = l.LEVELS;
+        if (debug) {
+            window.__pixelAdventureInternals = internals;
+            applyDebugParams();
+        }
+    });
+
+// 调试用：?scene=camp | ?scene=level&level=1-1 | &sim=帧数&demo=walk|attack|dash|up|down
+function applyDebugParams() {
+    const params = new URLSearchParams(window.location.search);
+    const sceneParam = params.get('scene');
+    const levels = internals.LEVELS || [];
+    if (params.get('coins')) progress.coins = Number(params.get('coins'));
+    if (params.get('unlock')) progress.unlocked = Number(params.get('unlock'));
+    if (sceneParam === 'camp' && internals.createCampScene) {
+        scenes.replace(internals.createCampScene(g));
+    } else if (sceneParam === 'level' && internals.createLevelScene) {
+        const id = params.get('level') || levels[0]?.id;
+        if (params.get('weapon')) progress.weapon = params.get('weapon');
+        scenes.replace(internals.createLevelScene(g), { levelId: id });
+    }
+    const cheatParam = params.get('cheat');
+    if (cheatParam) {
+        for (const code of cheatParam.split(',')) {
+            const ls = scenes.stack.find(sc => typeof sc.getLevel === 'function');
+            applyCheat(code, { progress, level: ls ? ls.getLevel() : null, levelCount: levels.length });
+        }
+        const ls = scenes.stack.find(sc => typeof sc.getLevel === 'function');
+        if (ls && ls.resume) ls.resume();
+        saveProgress(progress, window.localStorage);
+    }
+    const sim = Number(params.get('sim')) || 0;
+    const demo = params.get('demo');
+    const clickAtRaw = params.get('clickAt');
+    let clickAt = null;
+    if (clickAtRaw) {
+        const [f, cx, cy] = clickAtRaw.split(',').map(Number);
+        clickAt = { f, x: cx, y: cy };
+    }
+    const click = params.get('click');
+    if (click) {
+        const [cx, cy] = click.split(',').map(Number);
+        pointer.x = cx;
+        pointer.y = cy;
+        pointer.clicked = true;
+        update();
+    }
+    const tx = params.get('tp');
+    if (tx !== null) {
+        const levelScene = scenes.stack.find(sc => sc.getLevel);
+        const Lv = levelScene.getLevel();
+        const b = Lv.player.body;
+        const col = Number(tx);
+        // 从底部向上找到地面顶行
+        let ground = Lv.map.rows;
+        for (let ty = Lv.map.rows - 1; ty >= 0; ty--) {
+            const v = Lv.map.data[ty * Lv.map.cols + col];
+            if (v === 0 || v === 2 || v === 3) { ground = ty + 1; break; }
+        }
+        b.x = col * 16 + 3; b.y = ground * 16 - 24; b.px = b.x; b.py = b.y; b.vx = 0; b.vy = 0;
+        if (params.has('god')) Lv.player.god = true;
+    }
+    for (let i = 0; i < sim; i++) {
+        if (clickAt && i === clickAt.f) {
+            pointer.x = clickAt.x;
+            pointer.y = clickAt.y;
+            pointer.clicked = true;
+        }
+        applyDemo(demo, i);
+        update();
+    }
+}
+
+function applyDemo(demo, i) {
+    if (!demo) return;
+    if (demo.includes('walk') || demo === 'attack' || demo === 'dash') input.keydown('KeyD');
+    if (demo === 'walk' && i % 70 === 0) input.keydown('KeyK');
+    if (demo === 'walk' && i % 70 === 14) input.keyup('KeyK');
+    if (demo === 'attack' && i % 12 === 0) { input.keydown('Space'); input.keyup('Space'); }
+    if (demo === 'dash' && i % 40 === 0) { input.keydown('KeyL'); input.keyup('KeyL'); }
+    if (demo === 'up') { input.keydown('ArrowUp'); if (i % 12 === 0) { input.keydown('Space'); input.keyup('Space'); } }
+    if (demo === 'down') { input.keydown('KeyS'); if (i % 12 === 0) { input.keydown('Space'); input.keyup('Space'); } }
+    if (demo === 'left') input.keydown('KeyA');
+    if (demo === 'pause' && i === 5) input.keydown('Escape');
+    if (demo === 'pause' && i === 7) input.keyup('Escape');
+    if (demo === 'jump') { if (i === 0) { input.keydown('KeyK'); } if (i === 12) { input.keyup('KeyK'); input.keydown('KeyK'); input.keyup('KeyK'); } }
+}
+
+// ---------- 调试接口（仅 ?debug=1） ----------
+if (debug) {
+    window.__pixelAdventure = {
+        getState() {
+            const levelScene = scenes.stack.find(s => s.getLevel);
+            const L = levelScene ? levelScene.getLevel() : null;
+            const base = { scene: scenes.top?.constructor?.name ?? null, sceneCount: scenes.size, progress: JSON.parse(JSON.stringify(progress)) };
+            if (!L) return base;
+            const p = L.player;
+            return {
+                ...base,
+                levelId: L.def.id,
+                state: L.state,
+                time: L.time,
+                coins: L.coins,
+                crystals: L.crystals,
+                deaths: L.deaths,
+                hitstop: L.hitstop,
+                player: { x: p.body.x, y: p.body.y, vx: p.body.vx, vy: p.body.vy, hp: p.hp, state: p.state, onGround: p.body.onGround, weapon: p.weapon, durability: p.durability, facing: p.facing },
+                enemies: L.enemies.filter(e => !e.dead).map(e => ({ type: e.type, x: e.body.x, y: e.body.y, hp: e.hp, state: e.state })),
+                boss: L.boss ? { hp: L.boss.hp, phase: L.boss.phase, state: L.boss.state, x: L.boss.body.x } : null,
+                camera: scenes.stack.length ? { x: levelScene.cameraX, y: levelScene.cameraY } : null
+            };
+        },
+        startLevel(id) {
+            if (internals.createLevelScene) scenes.push(internals.createLevelScene(g), { levelId: id });
+        },
+        gotoCamp() {
+            if (internals.createCampScene) scenes.replace(internals.createCampScene(g));
+        },
+        addCoins(n) {
+            progress.coins += n;
+            g.save();
+        },
+        unlockAll() {
+            progress.unlocked = 99;
+            g.save();
+        },
+        setGod(on = true) {
+            const levelScene = scenes.stack.find(s => s.getLevel);
+            if (levelScene) levelScene.getLevel().player.god = on;
+        },
+        hitboxes(on = true) {
+            g.debugHitboxes = on;
+        },
+        teleport(x, y) {
+            const levelScene = scenes.stack.find(s => s.getLevel);
+            if (!levelScene) return false;
+            const b = levelScene.getLevel().player.body;
+            b.x = x; b.y = y; b.px = x; b.py = y; b.vx = 0; b.vy = 0;
+            return true;
+        },
+        internals
+    };
+}
