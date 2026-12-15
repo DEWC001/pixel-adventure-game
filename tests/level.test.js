@@ -160,3 +160,28 @@ test('顿帧期间世界暂停但粒子与特效继续', () => {
     assert.equal(L.hitstop, 4);
     assert.equal(particle.t, 1, '粒子应继续更新');
 });
+
+test('连段对同一敌人打出多段伤害（回归：第 2、3 段被去重吞掉）', () => {
+    const { L, input } = makeRuntime(LEVELS[0]);
+    for (let i = 0; i < 20; i++) {
+        L.update(input);
+        input.tick();
+    }
+    L.player.god = true;
+    const e = L.enemies.find(x => x.type === 'charger') || L.enemies[0];
+    e.hp = 30;
+    e.maxHp = 30;
+    for (let i = 0; i < 90; i++) {
+        e.body.x = L.player.body.x + 13;
+        e.body.y = L.player.body.y + L.player.body.h - e.body.h;
+        e.body.px = e.body.x;
+        e.body.py = e.body.y;
+        if (i % 4 === 0) input.keydown('Space');
+        L.update(input);
+        input.tick();
+        if (i % 4 === 3) input.keyup('Space');
+    }
+    const dealt = 30 - e.hp;
+    assert.ok(dealt >= 5, `连续攻击应造成多段伤害，实际只掉了 ${dealt} 血`);
+    assert.ok(L.player.comboHits >= 4, `连击数应累计，实际 ${L.player.comboHits}`);
+});

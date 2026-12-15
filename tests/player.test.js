@@ -261,3 +261,76 @@ test('每把武器都有完整的数据定义', () => {
     }
     assert.equal(WEAPONS.fist.durability, Infinity);
 });
+
+test('W / ↑ 也能起跳；W 只负责跳，↑ 兼作上挑方向，K 与 W 互不干扰', () => {
+    const ctx = makeCtx(flatMap());
+    const p = createPlayer(100, 12 * 16 - 24);
+    run(p, ctx, 10);
+    ctx.input.keydown('KeyW');
+    assert.equal(ctx.input.held.jump, true);
+    assert.ok(!ctx.input.held.up, 'W 不应触发上挑方向，按住 W 起跳后按攻击仍是普通空中攻击');
+    assert.equal(ctx.input.keydown('ArrowUp'), undefined);
+    ctx.input.keyup('ArrowUp');
+    assert.ok(!ctx.input.held.up);
+    ctx.input.keydown('ArrowUp');
+    assert.equal(ctx.input.held.up, true, '↑ 兼作上挑方向');
+    assert.equal(ctx.input.held.jump, true);
+    ctx.input.keyup('ArrowUp');
+    updatePlayer(p, ctx);
+    ctx.input.tick();
+    assert.equal(p.body.onGround, false, '按 W 应起跳');
+    assert.ok(p.body.vy < -4, `起跳速度应向上，实际 ${p.body.vy}`);
+    // W 与 K 同按时松开其一仍算按住
+    ctx.input.keydown('KeyK');
+    ctx.input.keyup('KeyW');
+    assert.equal(ctx.input.held.jump, true, '仍按住 K，跳键不应视为松开');
+    ctx.input.keyup('KeyK');
+    assert.equal(ctx.input.held.jump, false);
+});
+
+test('空中随时可转向：反向约 5 帧内甩回', () => {
+    const ctx = makeCtx(flatMap());
+    const p = createPlayer(100, 12 * 16 - 24);
+    ctx.input.keydown('KeyD');
+    run(p, ctx, 20);
+    assert.ok(p.body.vx > 1.5, '应先跑到全速');
+    const vxBefore = p.body.vx;
+    ctx.input.keydown('KeyK');
+    run(p, ctx, 6);
+    ctx.input.keyup('KeyD');
+    ctx.input.keydown('KeyA');
+    updatePlayer(p, ctx);
+    ctx.input.tick();
+    assert.equal(p.facing, -1, '反向后朝向应立即翻转');
+    let frames = 0;
+    while (p.body.vx >= 0 && frames < 30) {
+        updatePlayer(p, ctx);
+        frames++;
+    }
+    assert.ok(frames <= 8, `从全速正向到反向应在 8 帧内完成，实际 ${frames} 帧（起始 ${vxBefore.toFixed(2)}）`);
+});
+
+test('连段每一段都能命中同一目标（每段独立命中集合）', () => {
+    const ctx = makeCtx(flatMap());
+    const p = createPlayer(100, 12 * 16 - 24);
+    run(p, ctx, 5);
+    const hits = [];
+    ctx.hooks.onHitbox = (player, attack) => {
+        attack.hits++;
+        if (hits[hits.length - 1] !== attack.index) hits.push(attack.index);
+    };
+    for (let i = 0; i < 70; i++) {
+        if (i % 3 === 0) {
+            ctx.input.keydown('Space');
+            updatePlayer(p, ctx);
+            ctx.input.tick();
+            ctx.input.keyup('Space');
+        } else {
+            updatePlayer(p, ctx);
+            ctx.input.tick();
+        }
+        if (hits.length >= 3) break;
+    }
+    const unique = [...new Set(hits.slice(0, 3))];
+    assert.deepEqual(unique, [0, 1, 2], `同一敌人应能被 0/1/2 三段连续命中，实际命中序列 ${hits}`);
+});

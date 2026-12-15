@@ -1,25 +1,26 @@
-// 输入：按位映射 + 跳跃/攻击/冲刺的按键缓冲（按下后若干帧内仍然有效），这是手感的基础
+// 输入：按键 → 动作（一键可映射多个动作）+ 跳跃/攻击/冲刺/药水的按键缓冲
+// W / ↑ 既是"上"也是"跳跃"：按住上 + 攻击可在空中打上挑
 const KEYMAP = {
-    ArrowLeft: 'left',
-    KeyA: 'left',
-    ArrowRight: 'right',
-    KeyD: 'right',
-    ArrowUp: 'up',
-    KeyW: 'up',
-    ArrowDown: 'down',
-    KeyS: 'down',
-    KeyK: 'jump',
-    Space: 'attack',
-    KeyJ: 'attack',
-    KeyL: 'dash',
-    ShiftLeft: 'dash',
-    ShiftRight: 'dash',
-    Escape: 'pause',
-    KeyP: 'pause',
-    Enter: 'confirm',
-    KeyR: 'restart',
-    KeyH: 'potion',
-    KeyQ: 'potion'
+    ArrowLeft: ['left'],
+    KeyA: ['left'],
+    ArrowRight: ['right'],
+    KeyD: ['right'],
+    ArrowUp: ['up', 'jump'],
+    KeyW: ['jump'],
+    ArrowDown: ['down'],
+    KeyS: ['down'],
+    KeyK: ['jump'],
+    Space: ['attack'],
+    KeyJ: ['attack'],
+    KeyL: ['dash'],
+    ShiftLeft: ['dash'],
+    ShiftRight: ['dash'],
+    Escape: ['pause'],
+    KeyP: ['pause'],
+    Enter: ['confirm'],
+    KeyR: ['restart'],
+    KeyH: ['potion'],
+    KeyQ: ['potion']
 };
 
 const PREVENT_DEFAULT = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);
@@ -33,25 +34,32 @@ export const DEFAULT_BUFFERS = { jump: 6, attack: 7, dash: 6, potion: 6 };
  */
 export function createInput(target, { onText = null, buffers: bufferFrames = DEFAULT_BUFFERS } = {}) {
     const held = Object.create(null);
+    const counts = Object.create(null); // 同一动作被多个键按住时的计数（W 与 K 同按，松开其一仍算按住）
     const buffer = { jump: 0, attack: 0, dash: 0, potion: 0 };
     const pressed = new Set();
     let enabled = true;
     let textMode = false;
 
     function press(code, repeat) {
-        const action = KEYMAP[code];
-        if (!action) return;
-        if (!repeat) {
-            pressed.add(action);
-            if (action in buffer) buffer[action] = bufferFrames[action];
+        const actions = KEYMAP[code];
+        if (!actions) return;
+        for (const action of actions) {
+            if (!repeat) {
+                pressed.add(action);
+                if (action in buffer) buffer[action] = bufferFrames[action];
+            }
+            counts[action] = (counts[action] || 0) + (repeat ? 0 : 1);
+            held[action] = true;
         }
-        held[action] = true;
     }
 
     function release(code) {
-        const action = KEYMAP[code];
-        if (!action) return;
-        held[action] = false;
+        const actions = KEYMAP[code];
+        if (!actions) return;
+        for (const action of actions) {
+            counts[action] = Math.max(0, (counts[action] || 0) - 1);
+            held[action] = counts[action] > 0;
+        }
     }
 
     function handleDown(event) {
@@ -70,6 +78,7 @@ export function createInput(target, { onText = null, buffers: bufferFrames = DEF
 
     function clearAll() {
         for (const key of Object.keys(held)) held[key] = false;
+        for (const key of Object.keys(counts)) counts[key] = 0;
         pressed.clear();
         buffer.jump = 0;
         buffer.attack = 0;

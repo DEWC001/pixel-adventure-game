@@ -8,8 +8,9 @@ export const PLAYER = {
     accel: 0.3, // 地面加速（约 6 帧到全速）
     decel: 0.5, // 地面刹车（约 4 帧停下）
     turnDecel: 0.9, // 转身刹车（约 2 帧）
-    airAccel: 0.22,
-    airDecel: 0.1,
+    airAccel: 0.3, // 空中同向加速
+    airDecel: 0.22, // 空中松手减速
+    airTurnAccel: 0.65, // 空中反向（约 5 帧甩回，随时可转向）
 
     // 跳跃：单跳顶点约 56px（3.5 格），上升 21 帧
     jumpVel: 5.33,

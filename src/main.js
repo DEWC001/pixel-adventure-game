@@ -208,7 +208,7 @@ function applyDemo(demo, i) {
     if (demo === 'walk' && i % 70 === 14) input.keyup('KeyK');
     if (demo === 'attack' && i % 12 === 0) { input.keydown('Space'); input.keyup('Space'); }
     if (demo === 'dash' && i % 40 === 0) { input.keydown('KeyL'); input.keyup('KeyL'); }
-    if (demo === 'up') { input.keydown('KeyW'); if (i % 12 === 0) { input.keydown('Space'); input.keyup('Space'); } }
+    if (demo === 'up') { input.keydown('ArrowUp'); if (i % 12 === 0) { input.keydown('Space'); input.keyup('Space'); } }
     if (demo === 'down') { input.keydown('KeyS'); if (i % 12 === 0) { input.keydown('Space'); input.keyup('Space'); } }
     if (demo === 'pause' && i === 5) input.keydown('Escape');
     if (demo === 'pause' && i === 7) input.keyup('Escape');

@@ -169,7 +169,10 @@ export function updatePlayer(p, ctx) {
                 ? PLAYER.turnDecel
                 : (axis !== 0 ? PLAYER.accel : PLAYER.decel);
         } else {
-            rate = axis !== 0 ? (attacking ? PLAYER.airAccel * 0.5 : PLAYER.airAccel) : (attacking ? 0 : PLAYER.airDecel);
+            const reversing = axis !== 0 && b.vx !== 0 && sign(axis) !== sign(b.vx);
+            rate = axis !== 0
+                ? (reversing ? PLAYER.airTurnAccel : PLAYER.airAccel) * (attacking ? 0.5 : 1)
+                : (attacking ? 0 : PLAYER.airDecel);
         }
         b.vx = approach(b.vx, target, rate);
         if (axis !== 0 && !attacking) p.facing = axis;
@@ -412,6 +415,7 @@ function updateAttack(p, ctx) {
             a.t = 0;
             a.queued = false;
             a.air = !b.onGround;
+            a.tracker = new Set(); // 每一段独立结算命中
             hooks.onAttackStart?.(p, a);
             return;
         }
