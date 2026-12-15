@@ -2,7 +2,7 @@
 // 所有手感相关数值来自 data/tuning.js；通过 hooks 向外发射事件（音效、特效、判定）
 import { createBody, moveBody } from '../engine/physics.js';
 import { approach, sign, clamp } from '../core/math.js';
-import { T } from '../engine/tilemap.js';
+import { T, getTile } from '../engine/tilemap.js';
 import { PLAYER, SPRING } from '../data/tuning.js';
 import { WEAPONS } from '../data/weapons.js';
 import { SPEED_CHEAT_MUL, MOON_JUMP_MUL, MOON_GRAVITY_MUL } from './cheats.js';
@@ -168,6 +168,19 @@ export function updatePlayer(p, ctx) {
         return;
     }
 
+    // ---------- 下蹲：按住下键蹲伏，碰撞盒缩到 14px，可钻一格低洞 ----------
+    const wantCrouch = input.held.down && b.onGround && !p.dead && p.state !== 'dash' && p.state !== 'dashEnd' && p.state !== 'hurt';
+    if (wantCrouch && !p.crouched) {
+        b.y += b.h - PLAYER.crouchH;
+        b.h = PLAYER.crouchH;
+        p.crouched = true;
+    } else if (p.crouched && !wantCrouch && headroomClear(p, map)) {
+        const bottom = b.y + b.h;
+        b.y = bottom - PLAYER.hitboxH;
+        b.h = PLAYER.hitboxH;
+        p.crouched = false;
+    }
+
     const attacking = p.state === 'attack';
     const inRecovery = attacking && p.attack.phase === 'recovery';
     const groundAttackLock = attacking && b.onGround;
@@ -176,7 +189,7 @@ export function updatePlayer(p, ctx) {
     if (groundAttackLock) {
         b.vx = approach(b.vx, 0, PLAYER.decel);
     } else {
-        const target = axis * p.runSpeed;
+        const target = axis * p.runSpeed * (p.crouched ? PLAYER.crouchSpeedMul : 1);
         let rate;
         if (b.onGround) {
             rate = axis !== 0 && b.vx !== 0 && sign(axis) !== sign(b.vx)
@@ -276,6 +289,23 @@ export function updatePlayer(p, ctx) {
     }
 
     updateAnim(p);
+}
+
+/** 站起空间检查：站起后多出来的那一段是否被实心块挡住 */
+function headroomClear(p, map) {
+    const b = p.body;
+    const bottom = b.y + b.h;
+    const topStanding = bottom - PLAYER.hitboxH;
+    const ty0 = Math.floor(topStanding / 16);
+    const ty1 = Math.floor((bottom - b.h - 0.001) / 16);
+    const tx0 = Math.floor(b.x / 16);
+    const tx1 = Math.floor((b.x + b.w - 0.001) / 16);
+    for (let ty = ty0; ty <= ty1; ty++) {
+        for (let tx = tx0; tx <= tx1; tx++) {
+            if (getTile(map, tx, ty) === T.SOLID || getTile(map, tx, ty) === T.BREAK || getTile(map, tx, ty) === T.SPRING) return false;
+        }
+    }
+    return true;
 }
 
 function applyGravity(p, input) {
@@ -593,8 +623,30 @@ function updateAnim(p) {
             frame = Math.floor(t / 32) % 2 ? 'idle2' : 'idle';
     }
 
-    p.poseFrame = frame;
+    // 蹲姿覆盖（攻击时也用蹲姿帧，手锚点用蹲姿的）
+    if (p.crouched && p.state !== 'dash' && p.state !== 'dashEnd' && p.state !== 'hurt' && !p.dead) {
+        if (p.state === 'attack' && p.attack) {
+            const a = p.attack;
+            const pose = a.phase === 'startup' ? 'windup' : a.phase === 'active' ? 'strike' : 'follow';
+            if (a.dir === 'side') {
+                p.poseFrame = 'crouch_' + pose;
+                p.handPose = 'crouch_' + pose;
+            } else {
+                p.poseFrame = 'crouch';
+                p.handPose = 'crouch';
+            }
+        } else {
+            const moving = Math.abs(b.vx) > 0.35;
+            p.poseFrame = moving ? (Math.floor(t / 6) % 2 ? 'crouchWalk1' : 'crouchWalk0') : 'crouch';
+            p.handPose = 'crouch';
+        }
+        if (p.state !== 'attack' && p.state !== 'dash' && p.state !== 'dashEnd') setState(p, b.onGround ? 'crouch' : 'air');
+    } else if (p.state === 'crouch') {
+        setState(p, b.onGround ? 'idle' : 'air');
+    }
+
     p.handPose = hand;
+    p.poseFrame = frame;
     p.weaponAngle = angle;
     p.weaponExtend = extend;
     p.weaponVisible = visible;

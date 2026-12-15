@@ -27,8 +27,9 @@ export function build3_1() {
 
     // 尖刺 + 平台
     b.floor(100, 20, 16);
-    b.spikes(104, 15, 3);
-    b.spikes(112, 15, 3);
+    b.block(100, 13, 20, 2);
+    b.sign(98, 15, '按住 S / ↓ 下蹲穿过通风道');
+    b.coinRow(103, 15, 10);
     b.oneway(103, 13, 6);
     b.oneway(111, 13, 6);
 
@@ -84,8 +85,9 @@ export function build3_2() {
 
     // 尖刺机关
     b.floor(32, 10, 16);
-    b.spikes(34, 15, 3);
-    b.spikes(38, 15, 2);
+    b.block(32, 13, 10, 2);
+    b.sign(30, 15, '按住 S / ↓ 下蹲钻通风道');
+    b.coinRow(33, 15, 7);
     b.oneway(33, 13, 4);
     b.oneway(39, 12, 3);
     b.floor(42, 4, 16);
@@ -161,9 +163,9 @@ export function build3_3() {
     b.enemy('skeleton', 66, 15, { elite: true });
 
     b.floor(70, 24, 16);
-    b.spikes(74, 15, 3);
-    b.spikes(82, 15, 3);
-    b.spikes(88, 15, 2);
+    b.block(70, 13, 10, 2);
+    b.sign(68, 15, '按住 S / ↓ 下蹲穿过密道');
+    b.coinRow(72, 15, 8);
     b.oneway(73, 13, 5);
     b.oneway(81, 13, 5);
     b.enemy('plant', 92, 15, { elite: true });

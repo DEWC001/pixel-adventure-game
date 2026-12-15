@@ -31,6 +31,9 @@ export function build2_1() {
 
     // 弹簧
     b.floor(96, 30, 18);
+    b.block(116, 15, 10, 2);
+    b.sign(112, 17, '按住 S / ↓ 下蹲钻过低洞，S + 冲刺 = 滑铲');
+    b.coinRow(118, 17, 7);
     b.spring(104, 17);
     b.oneway(102, 10, 3);
     b.oneway(108, 7, 3);
@@ -102,9 +105,9 @@ export function build2_2() {
 
     // 尖刺回廊
     b.floor(96, 30, 16);
-    b.spikes(100, 15, 3);
-    b.spikes(108, 15, 3);
-    b.spikes(116, 15, 2);
+    b.block(96, 14, 12, 1);
+    b.sign(98, 15, '按住 S / ↓ 下蹲钻低洞');
+    b.coinRow(100, 15, 8);
     b.oneway(99, 13, 6);
     b.oneway(107, 13, 6);
     b.enemy('skeleton', 120, 15);
@@ -178,6 +181,9 @@ export function build2_3() {
     b.coinRow(86, 9, 6);
 
     b.floor(94, 30, 16);
+    b.block(100, 13, 10, 1);
+    b.sign(97, 15, '按住 S / ↓ 下蹲钻低洞');
+    b.coinRow(101, 15, 6);
     b.checkpoint(96, 15);
     b.enemy('slime', 100, 15);
     b.enemy('slime', 104, 15);

@@ -2,6 +2,8 @@
 export const PLAYER = {
     hitboxW: 10,
     hitboxH: 24,
+    crouchH: 14, // 蹲姿碰撞盒高度：可通过 16px（一格）低洞
+    crouchSpeedMul: 0.55,
 
     // 水平移动
     runSpeed: 1.6667, // 100 px/s
