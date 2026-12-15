@@ -518,6 +518,7 @@ export function createLevelRuntime(def, options = {}) {
         }
 
         updatePlayer(player, ctx);
+        L.clampPlayerToArena();
 
         // 冲刺残影与冲刺碎墙
         if (player.state === 'dash') {
@@ -575,6 +576,21 @@ export function createLevelRuntime(def, options = {}) {
 
         L.particles.update();
         L.vfx.update();
+    };
+
+    /** Boss 战期间把玩家限制在竞技场内，防止走出锁定的镜头范围 */
+    L.clampPlayerToArena = () => {
+        if (!L.arena || !boss || !boss.active || boss.dead) return;
+        const b = player.body;
+        const minX = L.arena.left + 1;
+        const maxX = L.arena.right - b.w - 1;
+        if (b.x < minX) {
+            b.x = minX;
+            if (b.vx < 0) b.vx = 0;
+        } else if (b.x > maxX) {
+            b.x = maxX;
+            if (b.vx > 0) b.vx = 0;
+        }
     };
 
     L.addCoins = (n) => {

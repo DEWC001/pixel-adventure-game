@@ -245,3 +245,41 @@ test('关卡内真实竖向移动平台（1-2 电梯）：站上去 200 帧不�
     assert.equal(lost, 0, `电梯上不应脱离，实际脱离 ${lost} 帧`);
     assert.ok(riding > 180, `应在电梯上停留绝大部分时间，实际 ${riding} 帧`);
 });
+
+test('Boss 战期间玩家被关在竞技场内，往左走不会跑出屏幕', () => {
+    const def23 = getLevelById('2-3');
+    const { L, input } = makeRuntime(def23);
+    for (let i = 0; i < 5; i++) { L.update(input); input.tick(); }
+    // 传送到竞技场入口触发 Boss
+    const b = L.player.body;
+    b.x = 144 * 16;
+    b.y = 16 * 16 - 24;
+    b.px = b.x;
+    b.py = b.y;
+    b.vx = 0;
+    b.vy = 0;
+    L.player.god = true;
+    L.update(input);
+    assert.ok(L.boss && L.boss.active, '应触发 Boss 战');
+    const left = L.arena.left;
+    const right = L.arena.right;
+    // 一直往左走 180 帧
+    input.keydown('KeyA');
+    let minX = Infinity;
+    for (let i = 0; i < 180; i++) {
+        L.update(input);
+        input.tick();
+        minX = Math.min(minX, L.player.body.x);
+    }
+    assert.ok(minX >= left, `玩家不应越过竞技场左边界，实际最小 x=${minX}（边界 ${left}）`);
+    assert.ok(Math.abs(L.player.body.x - (left + 1)) < 0.5, `应被卡在左缘，实际 x=${L.player.body.x}`);
+    // 一直往右走也不能越过右边
+    input.keyup('KeyA');
+    input.keydown('KeyD');
+    for (let i = 0; i < 400; i++) {
+        L.update(input);
+        input.tick();
+        assert.ok(L.player.body.x <= right - L.player.body.w, '不应越过竞技场右边界');
+    }
+    void b;
+});

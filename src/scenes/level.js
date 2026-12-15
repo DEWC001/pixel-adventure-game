@@ -220,6 +220,19 @@ export function createLevelScene(g) {
             drawBoss(w, L.boss, camX, camY, alpha, time);
             drawProjectiles(w, g.sheets, L, camX, camY, time, tiles);
 
+            // 封印屏障：Boss 战期间竞技场左缘的紫色光幕
+            if (L.boss && L.boss.active && !L.boss.dead && L.arena) {
+                const bx = Math.round(L.arena.left - camX);
+                w.fillStyle = 'rgba(155, 93, 229, 0.5)';
+                w.fillRect(bx - 2, 0, 4, VIEW_H);
+                w.fillStyle = 'rgba(255, 255, 255, 0.55)';
+                for (let y = (Math.floor(time * 1.5) % 16) - 4; y < VIEW_H; y += 16) {
+                    w.fillRect(bx - 1, Math.round(y), 2, 5);
+                }
+                w.fillStyle = 'rgba(199, 125, 255, 0.35)';
+                w.fillRect(bx, 0, 6, VIEW_H);
+            }
+
             // 残影在玩家身后
             drawVfx(w, L.vfx, camX, camY, (ghost) => drawPlayerGhost(w, g.sheets, ghost, camX, camY), e => e.type === 'ghost');
             const hitFlash = L.hitstop > 2 ? '#ffffff' : null;

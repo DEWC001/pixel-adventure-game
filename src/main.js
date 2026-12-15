@@ -239,6 +239,7 @@ function applyDemo(demo, i) {
     if (demo === 'dash' && i % 40 === 0) { input.keydown('KeyL'); input.keyup('KeyL'); }
     if (demo === 'up') { input.keydown('ArrowUp'); if (i % 12 === 0) { input.keydown('Space'); input.keyup('Space'); } }
     if (demo === 'down') { input.keydown('KeyS'); if (i % 12 === 0) { input.keydown('Space'); input.keyup('Space'); } }
+    if (demo === 'left') input.keydown('KeyA');
     if (demo === 'pause' && i === 5) input.keydown('Escape');
     if (demo === 'pause' && i === 7) input.keyup('Escape');
     if (demo === 'jump') { if (i === 0) { input.keydown('KeyK'); } if (i === 12) { input.keyup('KeyK'); input.keydown('KeyK'); input.keyup('KeyK'); } }
