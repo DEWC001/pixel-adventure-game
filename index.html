@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="description" content="像素勇者：遗失的水晶 —— 横版闯关像素动作游戏">
     <link rel="icon" href="data:,">
     <title>像素勇者：遗失的水晶</title>
@@ -26,6 +26,13 @@
             align-items: center;
             overflow: hidden;
             font-family: "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+            position: fixed;
+            inset: 0;
+            overscroll-behavior: none;
+            touch-action: none;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            user-select: none;
         }
 
         #gameCanvas {
@@ -38,12 +45,52 @@
             box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
             touch-action: none;
             user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
             cursor: default;
+            touch-action: none;
+        }
+
+        #rotateHint {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            background: #07090d;
+            color: #e9c46a;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            font-size: 20px;
+            font-weight: bold;
+            text-align: center;
+            padding: 24px;
+        }
+
+        #rotateHint small {
+            color: #8d99ae;
+            font-size: 13px;
+            font-weight: normal;
+        }
+
+        @media (orientation: portrait) and (pointer: coarse) {
+            #rotateHint {
+                display: flex;
+            }
+        }
+
+        body.portrait-block #rotateHint {
+            display: flex;
         }
     </style>
 </head>
 <body>
     <canvas id="gameCanvas" width="480" height="272"></canvas>
+    <div id="rotateHint">
+        <div>请横屏游玩</div>
+        <small>把手机横过来，画面和虚拟按键会自动适配</small>
+    </div>
     <script type="module" src="./src/main.js"></script>
 </body>
 </html>

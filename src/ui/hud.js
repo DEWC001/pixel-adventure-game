@@ -64,29 +64,31 @@ export function drawHUD(ctx, g, L, progress) {
     const cw = 10 * 3 + 8;
     drawCrystals(ctx, items, (c, name, x, y) => drawFrame(c, items, name, x, y), VIEW_W - 8 - cw, 8, L.crystals);
 
-    // 武器与耐久
+    // 武器与耐久（触屏时挪到左上，给虚拟方向键让位）
+    const touchMode = Boolean(g.touch && g.touch.active);
     const weapon = WEAPONS[p.weapon];
+    const panelY = touchMode ? 30 : VIEW_H - 26;
     ctx.save();
     ctx.globalAlpha = 0.9;
-    panel(ctx, 8, VIEW_H - 26, 92, 18);
+    panel(ctx, 8, panelY, 92, 18);
     ctx.restore();
     if (p.weapon !== 'fist') {
         const atlas = g.sheets.weapons[p.weapon];
         const fr = atlas.get(p.weapon);
         const w = Math.min(fr.w, 16);
-        ctx.drawImage(atlas.canvas, fr.sx, fr.sy, w, fr.h, 12, VIEW_H - 22, w, fr.h);
+        ctx.drawImage(atlas.canvas, fr.sx, fr.sy, w, fr.h, 12, panelY + 4, w, fr.h);
     } else {
-        drawFrame(ctx, items, 'fistIcon', 13, VIEW_H - 22);
+        drawFrame(ctx, items, 'fistIcon', 13, panelY + 4);
     }
-    text(ctx, weapon.name, 32, VIEW_H - 18, { size: 7, bold: true });
+    text(ctx, weapon.name, 32, panelY + 8, { size: 7, bold: true });
     if (Number.isFinite(p.durability)) {
-        bar(ctx, 32, VIEW_H - 13, 60, 3, p.durability / weapon.durability, '#3fc1c9');
+        bar(ctx, 32, panelY + 13, 60, 3, p.durability / weapon.durability, '#3fc1c9');
     } else {
-        text(ctx, '—', 32, VIEW_H - 12, { size: 7, color: UI.textDim });
+        text(ctx, '—', 32, panelY + 14, { size: 7, color: UI.textDim });
     }
 
     // 攻击力
-    text(ctx, `攻 ${weapon.damage + p.attackBonus}`, 104, VIEW_H - 17, { size: 7, color: '#FFEE58', bold: true });
+    text(ctx, `攻 ${weapon.damage + p.attackBonus}`, 104, panelY + 9, { size: 7, color: '#FFEE58', bold: true });
 
     // Boss 血条
     const boss = L.boss;
@@ -103,7 +105,7 @@ export function drawHUD(ctx, g, L, progress) {
         ctx.font = '8px sans-serif';
         const w = Math.min(260, L.signText.length * 8 + 20);
         const x = VIEW_W / 2 - w / 2;
-        const y = VIEW_H - 44;
+        const y = touchMode ? 64 : VIEW_H - 44;
         panel(ctx, x, y, w, 18);
         text(ctx, L.signText, VIEW_W / 2, y + 9, { size: 8, align: 'center' });
     }
@@ -112,7 +114,10 @@ export function drawHUD(ctx, g, L, progress) {
     if (L.hintTimer > 0 && !L.signText) {
         const a = Math.min(1, L.hintTimer / 60);
         ctx.globalAlpha = a;
-        text(ctx, 'A/D 移动  K/W 跳跃  空格 攻击  L/Shift 冲刺  S 下蹲/下穿  H 药水  Esc 暂停', VIEW_W / 2, 32, { size: 7, color: UI.textDim, align: 'center' });
+        const hint = touchMode
+            ? '左下：移动 / 蹲    右下：跳 / 攻 / 冲 / 药    右上：暂停'
+            : 'A/D 移动  K/W 跳跃  空格 攻击  L/Shift 冲刺  S 下蹲/下穿  H 药水  Esc 暂停';
+        text(ctx, hint, VIEW_W / 2, 32, { size: 7, color: UI.textDim, align: 'center' });
         ctx.globalAlpha = 1;
     }
 }

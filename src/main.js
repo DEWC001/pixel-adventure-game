@@ -15,6 +15,7 @@ import { WEAPON_SPRITES } from './data/sprites/weapons.js';
 import { THEMES, THEME_ORDER } from './data/themes.js';
 import { createTitleScene } from './scenes/title.js';
 import { applyCheat } from './game/cheats.js';
+import { createTouchController, drawTouchControls } from './ui/touch.js';
 import { drawBoss } from './render/boss.js';
 import { createBoss } from './game/bosses.js';
 
@@ -29,21 +30,31 @@ const debug = new URLSearchParams(window.location.search).has('debug');
 
 function resize() {
     const dpr = window.devicePixelRatio || 1;
-    const s = Math.max(1, Math.floor(Math.min((window.innerWidth * 0.97) / VIEW_W, (window.innerHeight * 0.97) / VIEW_H)));
+    const fit = Math.min((window.innerWidth * 0.98) / VIEW_W, (window.innerHeight * 0.98) / VIEW_H);
+    // 手机横屏空间小：允许小数缩放铺满；桌面保持整数倍
+    const s = fit >= 2 ? Math.floor(fit) : Math.max(0.5, fit);
     canvas.style.width = `${VIEW_W * s}px`;
     canvas.style.height = `${VIEW_H * s}px`;
     canvas.width = Math.round(VIEW_W * s * dpr);
     canvas.height = Math.round(VIEW_H * s * dpr);
+    // 触屏设备竖屏时盖一层“请横屏”提示
+    if (document.body) document.body.classList.toggle('portrait-block', touchState.active && window.innerHeight > window.innerWidth * 1.15);
 }
 
 window.addEventListener('resize', resize);
-resize();
 
 const progress = loadProgress(window.localStorage);
 const audio = createAudio();
 audio.setSettings(progress.settings);
 const input = createInput(window);
 const pointer = { x: 0, y: 0, clicked: false, down: false };
+const startParams = new URLSearchParams(window.location.search);
+const touchParam = startParams.get('touch');
+const touchDetected = ('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0;
+const touchState = { active: touchParam === '1' ? true : touchParam === '0' ? false : touchDetected };
+const touchController = createTouchController(input);
+resize();
+
 
 function playerFrames() {
     const frames = {};
@@ -79,6 +90,12 @@ const g = {
     save: () => saveProgress(progress, window.localStorage),
     alpha: 0,
     debug,
+    touch: {
+        get active() {
+            return touchState.active;
+        },
+        controller: touchController
+    },
     debugHitboxes: debug && new URLSearchParams(window.location.search).has('boxes'),
     time: 0
 };
@@ -100,21 +117,81 @@ canvas.addEventListener('mousedown', (event) => {
 window.addEventListener('mouseup', () => {
     pointer.down = false;
 });
+
+// ---------- 触屏：虚拟按键 + 菜单点按 ----------
+function overlayOnTop() {
+    const top = scenes.top;
+    return Boolean(top && top.overlay);
+}
+
+/** 当前是否在关卡内（非遮罩层）——只有这时才显示/响应虚拟按键 */
+function gameplayOnTop() {
+    const top = scenes.top;
+    return Boolean(top && typeof top.getLevel === 'function' && !top.overlay);
+}
+
+function touchToView(t) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+        x: ((t.clientX - rect.left) * VIEW_W) / rect.width,
+        y: ((t.clientY - rect.top) * VIEW_H) / rect.height
+    };
+}
+
+canvas.addEventListener('touchstart', (event) => {
+    event.preventDefault();
+    audio.init();
+    touchState.active = true;
+    for (const t of event.changedTouches) {
+        const p = touchToView(t);
+        pointer.x = p.x;
+        pointer.y = p.y;
+        pointer.clicked = true;
+        pointer.down = true;
+        if (gameplayOnTop()) touchController.start(t.identifier, p.x, p.y);
+    }
+}, { passive: false });
+
+canvas.addEventListener('touchmove', (event) => {
+    event.preventDefault();
+    if (overlayOnTop()) return;
+    for (const t of event.changedTouches) {
+        const p = touchToView(t);
+        touchController.move(t.identifier, p.x, p.y);
+    }
+}, { passive: false });
+
+function endTouch(event) {
+    event.preventDefault();
+    for (const t of event.changedTouches) touchController.end(t.identifier);
+    if (event.touches.length === 0) pointer.down = false;
+}
+canvas.addEventListener('touchend', endTouch, { passive: false });
+canvas.addEventListener('touchcancel', endTouch, { passive: false });
 window.addEventListener('keydown', (event) => {
     audio.init();
     const top = scenes.top;
     if (top && top.onKeyDown) top.onKeyDown(event);
 });
 document.addEventListener('visibilitychange', () => {
-    if (document.hidden) input.clear();
+    if (document.hidden) {
+        touchController.cancelAll();
+        input.clear();
+    }
 });
 
 scenes.push(createTitleScene(g));
 
 const loop = createLoop();
 
+let lastTop = null;
 function update() {
     g.time++;
+    const top = scenes.top;
+    if (top !== lastTop || overlayOnTop()) {
+        touchController.cancelAll();
+        lastTop = top;
+    }
     scenes.update(g);
     input.tick();
     pointer.clicked = false;
@@ -143,6 +220,7 @@ function render(alpha) {
     if (g.zoom > 0) ctx.restore();
     ctx.setTransform(canvas.width / VIEW_W, 0, 0, canvas.height / VIEW_H, 0, 0);
     scenes.drawUI(g);
+    if (g.touch.active && gameplayOnTop()) drawTouchControls(ctx, touchController);
 }
 
 let errorCount = 0;
@@ -203,6 +281,12 @@ function applyDebugParams() {
     }
     const sim = Number(params.get('sim')) || 0;
     const demo = params.get('demo');
+    const hold = params.get('hold');
+    if (hold) {
+        touchState.active = true;
+        lastTop = scenes.top;
+        for (const id of hold.split(',')) touchController.debugPress(id);
+    }
     const clickAtRaw = params.get('clickAt');
     let clickAt = null;
     if (clickAtRaw) {
