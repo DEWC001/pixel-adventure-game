@@ -281,6 +281,13 @@ function applyDebugParams() {
     }
     const sim = Number(params.get('sim')) || 0;
     const demo = params.get('demo');
+    const joy = params.get('joy');
+    if (joy) {
+        const [dx, dy] = joy.split(',').map(Number);
+        touchState.active = true;
+        lastTop = scenes.top;
+        touchController.debugJoystick(dx, dy);
+    }
     const hold = params.get('hold');
     if (hold) {
         touchState.active = true;
