@@ -115,7 +115,7 @@ export function drawHUD(ctx, g, L, progress) {
         const a = Math.min(1, L.hintTimer / 60);
         ctx.globalAlpha = a;
         const hint = touchMode
-            ? '左下：移动 / 蹲    右下：跳 / 攻 / 冲 / 药    右上：暂停'
+            ? '左下摇杆：移动 / 推下蹲    右下：跳 / 攻 / 冲 / 药    右上：暂停'
             : 'A/D 移动  K/W 跳跃  空格 攻击  L/Shift 冲刺  S 下蹲/下穿  H 药水  Esc 暂停';
         text(ctx, hint, VIEW_W / 2, 32, { size: 7, color: UI.textDim, align: 'center' });
         ctx.globalAlpha = 1;

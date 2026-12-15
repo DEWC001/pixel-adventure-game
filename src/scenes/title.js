@@ -129,7 +129,7 @@ export function createTitleScene(g) {
             text(ctx, '横版闯关 · 三章九关 · 击败暗影领主', VIEW_W / 2, 104, { size: 9, color: UI.textDim, align: 'center' });
             const touchOn = Boolean(g.touch && g.touch.active);
             const controlsText = touchOn
-                ? '手机横屏：点「开始冒险」，关卡内用左下方向键 + 右下 跳/攻/冲/药'
+                ? '手机横屏：点「开始冒险」，关卡内左下摇杆移动、右下四键 跳/攻/冲/药'
                 : 'A/D 移动   K/W 跳跃（二段跳）   空格/J 攻击   L/Shift 冲刺   S+K 下穿   H 药水   Esc 暂停';
             text(ctx, controlsText, VIEW_W / 2, 124, { size: 7, color: UI.textDim, align: 'center' });
 
