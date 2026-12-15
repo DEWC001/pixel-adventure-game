@@ -37,10 +37,10 @@ function handleToggleClick(g, y, cx) {
 }
 
 export function createPauseOverlay(g, levelScene) {
-    const rect = { x: VIEW_W / 2 - 80, y: 56, w: 160, h: 164 };
-    const resume = { x: VIEW_W / 2 - 60, y: 84, w: 120, h: 20 };
-    const restart = { x: VIEW_W / 2 - 60, y: 110, w: 120, h: 20 };
-    const camp = { x: VIEW_W / 2 - 60, y: 160, w: 120, h: 20 };
+    const rect = { x: VIEW_W / 2 - 136, y: 56, w: 272, h: 164 };
+    const resume = { x: VIEW_W / 2 - 120, y: 84, w: 240, h: 20 };
+    const restart = { x: VIEW_W / 2 - 120, y: 110, w: 240, h: 20 };
+    const camp = { x: VIEW_W / 2 - 120, y: 160, w: 240, h: 20 };
     return {
         update() {
             if (g.input.wasPressed('pause')) {

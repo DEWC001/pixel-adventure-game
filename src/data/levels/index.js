@@ -1,9 +1,11 @@
 // 关卡注册表：顺序即解锁顺序
 import { CHAPTER1 } from './ch1.js';
+import { CHAPTER2 } from './ch2.js';
+import { CHAPTER3 } from './ch3.js';
 import { validateLevel } from './builder.js';
 
 function buildAll() {
-    return [...CHAPTER1];
+    return [...CHAPTER1, ...CHAPTER2, ...CHAPTER3];
 }
 
 export const LEVELS = buildAll();

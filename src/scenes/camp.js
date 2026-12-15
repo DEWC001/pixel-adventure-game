@@ -24,7 +24,7 @@ export function createCampScene(g) {
     let noticeTimer = 0;
     let hoveredLevel = -1;
 
-    const levelRects = LEVELS.map((level, i) => ({ x: 22, y: 58 + i * 22, w: 206, h: 20, index: i }));
+    const levelRects = LEVELS.map((level, i) => ({ x: 22, y: 54 + i * 18, w: 206, h: 16, index: i }));
     const upgradeRects = UPGRADE_KEYS.map((key, i) => ({ x: 258 + (i % 2) * 104, y: 60 + Math.floor(i / 2) * 34, w: 98, h: 30, key }));
     const weaponRects = WEAPON_ORDER.filter(id => id !== 'fist').map((id, i) => ({ x: 258 + i * 70, y: 132, w: 66, h: 30, id }));
     const potionRect = { x: 258, y: 170, w: 136, h: 20 };
@@ -227,12 +227,12 @@ export function createCampScene(g) {
                 ctx.fillRect(r.x, r.y, r.w, r.h);
                 ctx.strokeStyle = unlocked && hovered ? '#ffffff' : UI.border;
                 ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
-                text(ctx, `${level.id}  ${level.name}`, r.x + 8, r.y + 10, { size: 8, bold: true, color: unlocked ? '#ffffff' : UI.disabledText });
+                text(ctx, `${level.id}  ${level.name}`, r.x + 8, r.y + 8, { size: 8, bold: true, color: unlocked ? '#ffffff' : UI.disabledText });
                 const best = progress.best[level.id];
-                if (best !== undefined) text(ctx, formatTime(best), r.x + 138, r.y + 10, { size: 7, color: UI.cyan });
-                if (!unlocked) text(ctx, '未解锁', r.x + 160, r.y + 10, { size: 7, color: UI.disabledText });
+                if (best !== undefined) text(ctx, formatTime(best), r.x + 138, r.y + 8, { size: 7, color: UI.cyan });
+                if (!unlocked) text(ctx, '未解锁', r.x + 160, r.y + 8, { size: 7, color: UI.disabledText });
                 const states = progress.crystals[level.id] || [false, false, false];
-                drawCrystals(ctx, g.sheets.items, (c, name, x, y) => drawFrame(c, g.sheets.items, name, x, y), r.x + 176, r.y + 3, states);
+                drawCrystals(ctx, g.sheets.items, (c, name, x, y) => drawFrame(c, g.sheets.items, name, x, y), r.x + 176, r.y + 1, states);
             });
             if (LEVELS.length < 9) {
                 text(ctx, '更多关卡正在制作中', 22, 58 + LEVELS.length * 22 + 10, { size: 7, color: UI.textDim });

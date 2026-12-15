@@ -161,16 +161,32 @@ function applyDebugParams() {
     const params = new URLSearchParams(window.location.search);
     const sceneParam = params.get('scene');
     const levels = internals.LEVELS || [];
+    if (params.get('coins')) progress.coins = Number(params.get('coins'));
+    if (params.get('unlock')) progress.unlocked = Number(params.get('unlock'));
     if (sceneParam === 'camp' && internals.createCampScene) {
         scenes.replace(internals.createCampScene(g));
     } else if (sceneParam === 'level' && internals.createLevelScene) {
         const id = params.get('level') || levels[0]?.id;
-        if (params.get('coins')) progress.coins = Number(params.get('coins'));
         if (params.get('weapon')) progress.weapon = params.get('weapon');
         scenes.replace(internals.createLevelScene(g), { levelId: id });
     }
     const sim = Number(params.get('sim')) || 0;
     const demo = params.get('demo');
+    const tx = params.get('tp');
+    if (tx !== null) {
+        const levelScene = scenes.stack.find(sc => sc.getLevel);
+        const Lv = levelScene.getLevel();
+        const b = Lv.player.body;
+        const col = Number(tx);
+        // 从底部向上找到地面顶行
+        let ground = Lv.map.rows;
+        for (let ty = Lv.map.rows - 1; ty >= 0; ty--) {
+            const v = Lv.map.data[ty * Lv.map.cols + col];
+            if (v === 0 || v === 2 || v === 3) { ground = ty + 1; break; }
+        }
+        b.x = col * 16 + 3; b.y = ground * 16 - 24; b.px = b.x; b.py = b.y; b.vx = 0; b.vy = 0;
+        if (params.has('god')) Lv.player.god = true;
+    }
     for (let i = 0; i < sim; i++) {
         applyDemo(demo, i);
         update();
@@ -186,6 +202,8 @@ function applyDemo(demo, i) {
     if (demo === 'dash' && i % 40 === 0) { input.keydown('KeyL'); input.keyup('KeyL'); }
     if (demo === 'up') { input.keydown('KeyW'); if (i % 12 === 0) { input.keydown('Space'); input.keyup('Space'); } }
     if (demo === 'down') { input.keydown('KeyS'); if (i % 12 === 0) { input.keydown('Space'); input.keyup('Space'); } }
+    if (demo === 'pause' && i === 5) input.keydown('Escape');
+    if (demo === 'pause' && i === 7) input.keyup('Escape');
     if (demo === 'jump') { if (i === 0) { input.keydown('KeyK'); } if (i === 12) { input.keyup('KeyK'); input.keydown('KeyK'); input.keyup('KeyK'); } }
 }
 

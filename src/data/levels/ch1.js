@@ -102,4 +102,142 @@ export function build1_1() {
     return b.build();
 }
 
-export const CHAPTER1 = [build1_1()];
+export function build1_2() {
+    const b = createLevelBuilder({ id: '1-2', name: '树冠之间', chapter: 1, theme: 'forest', cols: 260, height: 24, seed: 23 });
+
+    b.block(0, 0, 2, 24);
+    b.floor(2, 30, 20);
+    b.spawn(4, 19);
+    b.sign(7, 19, '沿着树冠往上跳，上面有意想不到的东西');
+    b.coinRow(10, 18, 3);
+    b.enemy('slime', 16, 19);
+    b.enemy('slime', 22, 19);
+    b.potion(26, 18);
+
+    // 攀爬段
+    b.floor(32, 26, 20);
+    b.enemy('bat', 40, 14);
+    b.oneway(36, 17, 4);
+    b.oneway(42, 14, 4);
+    b.oneway(48, 11, 4);
+    b.oneway(54, 8, 4);
+    b.coinRow(36, 16, 4);
+    b.coinRow(42, 13, 4);
+    b.coinRow(48, 10, 4);
+    b.coinRow(54, 7, 4);
+    b.crystal(55, 6);
+
+    // 高空跨沟：冲刺到对面树冠
+    b.sign(57, 7, '冲刺 (L/Shift) 飞到对面的树冠');
+    b.oneway(64, 8, 4);
+    b.enemy('bat', 62, 5);
+    b.mover(70, 8, 3, 0, -3, 180);
+    b.oneway(76, 6, 4);
+    b.crystal(78, 4);
+    b.coinRow(76, 5, 4);
+
+    // 下降
+    b.oneway(82, 9, 3);
+    b.oneway(87, 12, 3);
+    b.oneway(92, 15, 3);
+    b.floor(96, 30, 20);
+    b.checkpoint(100, 19);
+    b.enemy('thrower', 105, 19);
+    b.enemy('slime', 112, 19);
+    b.coinArc(108, 18, 5);
+
+    // 高地与深坑
+    b.floor(132, 20, 18);
+    b.enemy('skeleton', 140, 17);
+    b.enemy('plant', 147, 17);
+    b.floor(158, 24, 20);
+    b.enemy('bat', 165, 13);
+    b.enemy('bat', 172, 12);
+    b.oneway(162, 16, 4);
+    b.oneway(168, 13, 4);
+    b.coinRow(162, 15, 4);
+    b.coinRow(168, 12, 4);
+    b.crystal(170, 10);
+
+    // 横向移动平台
+    b.mover(186, 17, 3, 4, 0, 200);
+    b.oneway(196, 14, 4);
+    b.oneway(202, 11, 4);
+    b.coinRow(196, 13, 4);
+    b.coinRow(202, 10, 4);
+
+    // 高台
+    b.floor(206, 20, 16);
+    b.checkpoint(208, 15);
+    b.enemy('skeleton', 214, 15);
+    b.enemy('thrower', 220, 15);
+    b.potion(216, 14);
+
+    // 终点
+    b.floor(232, 28, 18);
+    b.enemy('slime', 240, 17);
+    b.enemy('slime', 245, 17);
+    b.oneway(248, 15, 3);
+    b.coinRow(248, 14, 3);
+    b.goal(254, 17);
+
+    return b.build();
+}
+
+export function build1_3() {
+    const b = createLevelBuilder({ id: '1-3', name: '根须洞窟', chapter: 1, theme: 'forest', cols: 200, height: 20, seed: 37 });
+
+    b.block(0, 0, 2, 20);
+    b.block(2, 0, 198, 2);
+    b.floor(2, 30, 16);
+    b.spawn(4, 15);
+    b.sign(8, 15, '洞窟里到处是尖刺，小心脚下');
+    b.coinRow(12, 14, 4);
+    b.enemy('slime', 18, 15);
+
+    b.floor(32, 6, 16);
+    b.spikes(34, 15, 2);
+    b.oneway(33, 13, 4);
+    b.floor(38, 20, 16);
+    b.enemy('skeleton', 46, 15);
+    b.enemy('bat', 52, 11);
+
+    // 竖井攀爬
+    b.floor(58, 24, 16);
+    b.oneway(60, 13, 3);
+    b.oneway(66, 10, 3);
+    b.oneway(61, 7, 3);
+    b.oneway(67, 4, 3);
+    b.coinRow(60, 12, 3);
+    b.coinRow(66, 9, 3);
+    b.block(70, 6, 14, 1);
+    b.enemy('bat', 72, 3);
+    b.enemy('bat', 78, 4);
+    b.oneway(86, 9, 3);
+    b.oneway(91, 12, 3);
+    b.floor(88, 24, 16);
+    b.checkpoint(90, 15);
+    b.enemy('plant', 100, 15);
+    b.enemy('slime', 106, 15);
+
+    // 木箱墙
+    b.floor(112, 30, 16);
+    b.sign(115, 15, '木箱挡住了去路');
+    b.breakable(118, 13, 2, 3);
+    b.enemy('skeleton', 126, 15);
+    b.floor(130, 3, 16);
+    b.spikes(130, 15, 3);
+    b.oneway(129, 13, 5);
+    b.coinRow(129, 12, 5);
+
+    // Boss 竞技场
+    b.floor(142, 8, 16);
+    b.checkpoint(144, 15);
+    b.sign(147, 15, '前方传来沉重的脚步声……');
+    b.floor(150, 50, 16);
+    b.boss('golem', 176, 16, 150, 200);
+
+    return b.build();
+}
+
+export const CHAPTER1 = [build1_1(), build1_2(), build1_3()];

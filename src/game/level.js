@@ -319,7 +319,7 @@ export function createLevelRuntime(def, options = {}) {
                 return;
             }
         }
-        if (boss && boss.active && !boss.dead) {
+        if (boss && boss.active && !boss.dead && boss.state !== 'intro') {
             if (bossAttackHitsPlayer(boss, p)) {
                 hurtPlayer(p, hooks, 2, boss.body.x + boss.body.w / 2);
                 return;
@@ -441,6 +441,7 @@ export function createLevelRuntime(def, options = {}) {
             const spec = L.data.boss;
             boss = createBoss(spec.type, spec.tx * TILE + TILE / 2, spec.ty * TILE);
             boss.arena = L.arena;
+            boss.active = true;
             L.boss = boss;
             L.bossGate = { x: L.arena.left - 8, y: boss.body.y + boss.body.h - 32, w: 16, h: 32 };
             L.emit('bossStart', boss);
