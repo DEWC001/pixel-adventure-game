@@ -19,6 +19,10 @@ npm test      # node --test tests/*.test.js
 
 ## 操作
 
+> 在线试玩：https://dewc001.github.io/pixel-adventure-game/
+>
+> 手机 / 平板：横屏打开后会自动显示虚拟按键（左下 ◀ ▶ 与「蹲」，右下「攻 / 跳 / 冲 / 药」，右上「Ⅱ」暂停），支持多指同时按；竖屏会提示横屏。菜单用点按操作，标题页点名称框可改名。
+
 | 操作 | 按键 |
 | --- | --- |
 | 左右移动 | `A` / `D` 或 `←` / `→` |
@@ -30,7 +34,8 @@ npm test      # node --test tests/*.test.js
 | 滑铲 | 下蹲时按 `L` / `Shift` 冲刺（保持 14px 高度快速钻洞） |
 | 从单向平台向下跳 | `S` + `K` |
 | 喝药水 | `H` / `Q` |
-| 暂停 | `Esc` / `P` |
+| 暂停 | `Esc` / `P`（触屏为右上角 Ⅱ） |
+| 手机触屏 | `?touch=1` 强制显示虚拟按键，`?touch=0` 关闭 |
 
 营地、商店、选关、结算面板用鼠标点击；`Enter` 在标题页开始冒险、在营地进入下一关。
 
@@ -103,7 +108,7 @@ src/data/                   tuning（全部数值）、调色板、武器 / 敌�
 src/data/levels/            关卡构建器 + 校验器 + 三章关卡
 src/render/                 图集、程序化视差背景、瓦片 / 装饰 / 实体 / Boss 绘制
 src/scenes/                 标题、营地、关卡、暂停 / 结算 / 排行榜覆盖层
-src/ui/                     UI 主题与 HUD
+src/ui/                     UI 主题、HUD、触屏虚拟按键（touch.js）
 scripts/serve.mjs           零依赖本地静态服务器
 tests/                      Node 自动化测试（像素图、物理、玩家手感、关卡、系统）
 ```

@@ -67,6 +67,10 @@ export function createTitleScene(g) {
             }
             const ptr = g.pointer;
             if (ptr.clicked) {
+                if (g.touch && g.touch.active && pointInRect(ptr.x, ptr.y, nameRect)) {
+                    const value = window.prompt('输入勇者名称（最多 10 字）', g.progress.name || '勇者');
+                    if (value !== null) g.progress.name = Array.from(value.trim()).slice(0, 10).join('');
+                }
                 if (pointInRect(ptr.x, ptr.y, startRect)) start();
                 if (pointInRect(ptr.x, ptr.y, cheatRect)) {
                     g.audio.sfx('select');
@@ -123,7 +127,11 @@ export function createTitleScene(g) {
             shadowText(ctx, '像素勇者', VIEW_W / 2, 46, 30, UI.gold, 'center', true, 2);
             shadowText(ctx, '遗失的水晶', VIEW_W / 2, 78, 18, '#ffffff', 'center', true, 1);
             text(ctx, '横版闯关 · 三章九关 · 击败暗影领主', VIEW_W / 2, 104, { size: 9, color: UI.textDim, align: 'center' });
-            text(ctx, 'A/D 移动   K/W 跳跃（二段跳）   空格/J 攻击   L/Shift 冲刺   S+K 下穿   H 药水   Esc 暂停', VIEW_W / 2, 124, { size: 7, color: UI.textDim, align: 'center' });
+            const touchOn = Boolean(g.touch && g.touch.active);
+            const controlsText = touchOn
+                ? '手机横屏：点「开始冒险」，关卡内用左下方向键 + 右下 跳/攻/冲/药'
+                : 'A/D 移动   K/W 跳跃（二段跳）   空格/J 攻击   L/Shift 冲刺   S+K 下穿   H 药水   Esc 暂停';
+            text(ctx, controlsText, VIEW_W / 2, 124, { size: 7, color: UI.textDim, align: 'center' });
 
             // 名称输入
             ctx.fillStyle = '#ffffff';
@@ -142,7 +150,7 @@ export function createTitleScene(g) {
             }
 
             button(ctx, startRect, '开始冒险', UI.green, { size: 11, hovered: pointInRect(ptr.x, ptr.y, startRect) });
-            text(ctx, '按 Enter 也可以开始', VIEW_W / 2, 214, { size: 7, color: UI.textDim, align: 'center' });
+            text(ctx, touchOn ? '点上面按钮开始 · 点名称框可改名' : '按 Enter 也可以开始', VIEW_W / 2, 214, { size: 7, color: UI.textDim, align: 'center' });
             for (const t of toggles) {
                 const on = g.progress.settings[t.key];
                 button(ctx, t.rect, `${t.label}：${on ? '开' : '关'}`, on ? UI.blue : UI.disabled, { size: 8, hovered: pointInRect(ptr.x, ptr.y, t.rect) });
