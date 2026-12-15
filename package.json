@@ -1,17 +1,18 @@
 {
-  "name": "test0312",
-  "version": "1.0.0",
-  "description": "像素勇者：遗失的水晶",
-  "main": "index.js",
+  "name": "pixel-hero-lost-crystals",
+  "version": "2.0.0",
+  "description": "像素勇者：遗失的水晶 —— 横版闯关像素动作游戏（纯 Canvas，零构建）",
+  "main": "src/main.js",
+  "type": "module",
   "scripts": {
     "start": "node scripts/serve.mjs",
     "test": "node --test tests/*.test.js"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "module",
-  "dependencies": {
-    "phaser": "^3.90.0"
-  }
+  "keywords": [
+    "canvas",
+    "pixel-art",
+    "platformer"
+  ],
+  "author": "chenwen15",
+  "license": "ISC"
 }
